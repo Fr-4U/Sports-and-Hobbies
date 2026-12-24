@@ -25,7 +25,20 @@ document.querySelectorAll('[data-a]').forEach(f=>f.oninput=()=>f.className='');
 .ps{text-align:center;font:700 20px system-ui;background:#fff;color:#111;border:2px solid #1a9e45;border-radius:12px;padding:8px;margin:6px auto 18px;max-width:20rem}</style>
 <script>
 (()=>{
-let ac,on=false,muted=false,timer,step=0,total=0,max=0;
+let ac,on=false,muted=false,timer,step=0,total=0,max=0,pid=0;
+const URL_='https://script.google.com/macros/s/AKfycbxAymHRH3Wa3Gg4BbrRd-VYw7gbzv1WE_LWkskTflwiPS_65_ZmI9c-r7dD_OsiwRkG/exec';
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let me=get('fnick',''),best=get('fstars',{}),waits={};
+const post=id=>me&&best[id]?fetch(URL_,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({name:me,page:id,stars:best[id][0],total:best[id][1]})}).catch(()=>{}):Promise.resolve();
+const sendAll=()=>Object.keys(best).reduce((q,k)=>q.then(()=>post(k)),Promise.resolve());
+const box=document.createElement('div'),board=document.createElement('div');box.className=board.className='ps';document.querySelector('main').prepend(box,board);
+const line=(t,x,p)=>{const e=document.createElement(t);e.textContent=x;p.append(e);return e};
+const show3=()=>fetch(URL_).then(r=>r.json()).then(top=>{board.textContent='';line('div','🏆 Les champions',board);top.forEach((p,i)=>line('div',['🥇','🥈','🥉'][i]+' '+p.name+' : ⭐ '+p.stars,board))}).catch(()=>{});
+const ask=()=>{box.textContent='';
+ if(me){line('span','Bonjour '+me+' ! ',box);line('button','Changer de nom',box).onclick=()=>{me='';best={};put('fnick',me);put('fstars',best);ask()};return}
+ line('div','Écris ton surnom pour jouer :',box);const i=document.createElement('input');i.maxLength=14;i.setAttribute('aria-label','surnom');box.append(i);
+ line('button','Jouer',box).onclick=()=>{me=i.value.trim();if(!me)return;put('fnick',me);ask();sendAll().then(show3)}};
+ask();show3();sendAll().then(show3);
 const mel=[523,0,659,784,880,0,784,659,587,0,698,880,784,0,659,0],bass=[131,175,196,131];
 const audio=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
 const tone=(f,t,d,v,type)=>{const a=audio(),o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.05)};
@@ -40,11 +53,11 @@ const good=(f,v)=>f.dataset.a.split('|').some(a=>a[0]==='*'?v.includes(a.slice(1
 document.querySelectorAll('.p').forEach(p=>{
  const F=[...p.querySelectorAll('[data-a]')],G=[...new Set([...p.querySelectorAll('input[type=radio]')].map(r=>r.name))];
  p.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))start()});
- const m=F.length+G.length;if(!m)return;max+=m;
+ const m=F.length+G.length,id='u1-'+(++pid);if(!m)return;max+=m;
  let n=0;const tried=new Set(),bar=document.createElement('div');bar.className='ps';p.after(bar);
  const show=()=>{bar.textContent='⭐ '+n+' / '+m;top.firstChild.textContent='⭐ '+total+' / '+max};
  const mark=(key,ok)=>{if(!muted){if(ok){tone(660,0,.15,.2);tone(880,.1,.2,.2)}else tone(200,0,.25,.12,'square')}
-  if(!tried.has(key)){tried.add(key);if(ok){n++;total++;show()}}};
+  if(!tried.has(key)){tried.add(key);if(ok){n++;total++;show();if(!best[id]||n>best[id][0]){best[id]=[n,m];put('fstars',best);clearTimeout(waits[id]);waits[id]=setTimeout(()=>post(id).then(show3),1500)}}}};
  F.forEach(f=>f.addEventListener('change',()=>{const v=N(f.value);if(!v){f.className='';return}const ok=good(f,v);f.className=ok?'ok':'no';mark(f,ok)}));
  G.forEach(g=>{const r=[...p.querySelectorAll('[name='+g+']')];r.forEach(x=>x.addEventListener('change',()=>{const ok=x.value===(r[0].dataset.ok||'b');r.forEach(y=>y.style.outline='');x.style.outline='3px solid '+(ok?'#1a9e45':'#d33');mark(g,ok)}))});
  show()});
