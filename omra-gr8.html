@@ -229,11 +229,14 @@ st.textContent='input[data-puz],input.puzar{cursor:pointer;caret-color:transpare
 '@keyframes puzshake{25%{translate:-6px 0}75%{translate:6px 0}}';
 var cur=null;
 function close(){if(cur){cur.remove();cur=null}$('.puzcur').forEach(function(e){e.classList.remove('puzcur')})}
+/* no look-alike extra letters: a bare or hamza letter that differs only by a tiny harakah from a real one */
+function fair(parts,traps){var bare=function(x){return x.replace(/[\u064b-\u065f\u0670]/g,'')},have=parts.map(bare);
+ return traps.filter(function(t){var b=bare(t);if(t.charAt(0)==='إ'&&/[\u064e\u064f]/.test(t))return false;if(have.indexOf(b)<0)return true;return !(t===b||/[أإآ]/.test(b))})}
 /* o: {parts, traps, sep(parts)->string, words, rtl, title, done(text)->true|false, anchor} */
 function open(o){
  window.__pz=o.parts; close();var w=cur=el('div','atelier',document.body);if(o.rtl)w.dir='rtl';
  var head=el('div','ah',w);el('span','',head,o.title);var x=el('button','ax',head,'✕');x.type='button';x.onclick=close;
- var line=el('div','al',w),bank=el('div','ab',w),tiles=mix(o.parts.concat(o.traps).map(function(t){return{t:t}})),chosen=[];
+ var line=el('div','al',w),bank=el('div','ab',w),traps=o.words||!o.rtl?o.traps:fair(o.parts,o.traps),tiles=mix(o.parts.concat(traps).map(function(t){return{t:t}})),chosen=[];
  var lab=function(t){return t===' '?'␣':t};
  function draw(state){
   line.textContent='';chosen.forEach(function(c,j){var b=el('button','tile '+(state||''),line,lab(c.t));b.type='button';b.onclick=function(e){e.stopPropagation();if(state==='ok')return;chosen.splice(j,1);draw()}});
@@ -433,7 +436,7 @@ function pieces(text,isWord){
  if(!isWord){var parts=AR?clean(text):text.split(/\s+/);if(parts.length>10){var out=[];for(var i=0;i<parts.length;i+=2)out.push(parts.slice(i,i+2).join(' '));parts=out}
   var have={};parts.forEach(function(p){have[p]=1});var pool=[];sents.forEach(function(s){(AR?clean(s):s.split(/\s+/)).forEach(function(w){if(!have[w]){have[w]=1;pool.push(w)}})});return {parts:parts,traps:mix(pool).slice(0,3),words:true}}
  var p=AR?text.match(/\P{M}\p{M}*/gu):Array.from(text),traps=[];
- var alt=AR?{'س':'ص','ص':'س','ت':'ط','ط':'ت','ذ':'ز','ز':'ذ','ه':'ح','ح':'ه','ق':'ك','ك':'ق','د':'ض','ض':'ظ','ا':'أ','أ':'إ','ة':'ه','ث':'س','ع':'أ'}:{'é':'è','è':'é','ê':'è','e':'é','à':'a','a':'à','î':'i','ô':'o','ç':'c','c':'ç','œ':'o'};
+ var alt=AR?{'س':'ص','ص':'س','ت':'ط','ط':'ت','ذ':'ز','ز':'ذ','ه':'ح','ح':'ه','ق':'ك','ك':'ق','د':'ض','ض':'ظ','ة':'ه','ث':'س','ع':'أ'}:{'é':'è','è':'é','ê':'è','e':'é','à':'a','a':'à','î':'i','ô':'o','ç':'c','c':'ç','œ':'o'};
  p.forEach(function(ch){var a=alt[ch[0]];if(a&&traps.length<3&&p.indexOf(a+ch.slice(1))<0&&traps.indexOf(a+ch.slice(1))<0)traps.push(a+ch.slice(1))});
  var extra=mix(AR?['بَ','مِ','نُ','رَ','لْ','فَ','وْ','يَ','جِ']:Array.from('uonrstlipm'));while(traps.length<3&&extra.length){var e=extra.pop();if(p.indexOf(e)<0)traps.push(e)}
  return {parts:p,traps:traps,words:false}}
