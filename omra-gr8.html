@@ -102,7 +102,7 @@ const page=(id,node)=>{
   st.t=[...tried];st.o=[...right];st.s=[...solved];put('fprog',prog);
   if(done){earned.push(id);setTimeout(()=>{show();reward(prize,count(),m)},900)}};
  return P_};
-window.GAME={page};
+const PG={};window.GAME={page:(id,node)=>PG[id]||(PG[id]=page(id,node))};
 /* ---------- reading: pause, continue, again ---------- */
 const S=speechSynthesis,speak0=S.speak.bind(S),cancel0=S.cancel.bind(S);
 let queue=[],at=0,mode=null,paused=false;
