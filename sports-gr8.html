@@ -564,39 +564,51 @@ function challenge(){
  timer=setInterval(function(){left--;if(left<=0){left=0;clearInterval(timer);var r=Math.max(get(key,0),score);put(key,r);word.textContent='🏁 '+score;box.textContent='';if(score&&score>=r)box.textContent='🏆 🎉';btn(box,L.chal,challenge);
    var me=get('fnick','');if(!AR&&cfg.post&&me&&r&&typeof URL!=='undefined')fetch('https://script.google.com/macros/s/AKfycbxAymHRH3Wa3Gg4BbrRd-VYw7gbzv1WE_LWkskTflwiPS_65_ZmI9c-r7dD_OsiwRkG/exec',{method:'POST',mode:'no-cors',body:JSON.stringify({name:me,page:cfg.post,stars:Math.min(r,60),total:60})}).catch(function(){})}show()},1000)}
 /* ---- 3. read aloud and record ---- */
-function prononce(t,p,note){
- var R=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!R){note.textContent='Pour cette vérification, ouvre le livre avec Chrome ou Edge.';return}
- quiet();if(rec&&rec.state==='recording')rec.stop();
- if(prononce.r){try{prononce.r.abort()}catch(e){}}
- var r=prononce.r=new R(),done=false;r.lang='fr-FR';r.interimResults=false;r.maxAlternatives=3;
+function prononce(t,p,note,rb,vb){
+ var R=window.SpeechRecognition||window.webkitSpeechRecognition,r=null,segs=[],want=false,timer;
+ var REC='🎙️ M’enregistrer',STOP='⏹ Arrêter';
  var norm=function(w){return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'')};
  var cut=function(s){return s.replace(/[’'\-]/g,function(m){return m+' '}).split(/\s+/).filter(Boolean)};
- p.textContent=t;note.textContent='🎙️ Parle maintenant… lis la phrase.';
- r.onresult=function(e){done=true;var W=cut(t),best=null;
-  [].slice.call(e.results[0]).forEach(function(alt){
-   var H=cut(alt.transcript).map(norm),A=W.map(norm),L=[],i,j;
+ function check(){
+  var W=cut(t),best=null;
+  [0,1,2].forEach(function(k){
+   var said=segs.map(function(g){return (g[k]||g[0]).transcript.trim()}).join(' '),H=cut(said).map(norm),A=W.map(norm),L=[],i,j;
    for(i=A.length;i>=0;i--){L[i]=[];for(j=H.length;j>=0;j--)L[i][j]=i===A.length||j===H.length?0:A[i]===H[j]?1+L[i+1][j+1]:Math.max(L[i+1][j],L[i][j+1])}
    var ok=A.map(function(a){return !a});for(i=0,j=0;i<A.length&&j<H.length;){if(A[i]===H[j]){ok[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
-   var n=ok.filter(Boolean).length;if(!best||n>best.n)best={n:n,ok:ok,said:alt.transcript}});
+   var n=ok.filter(Boolean).length;if(!best||n>best.n)best={n:n,ok:ok,said:said}});
   p.textContent='';W.forEach(function(w,k){var s=document.createElement('span');s.textContent=w;s.style.color=best.ok[k]?'#15803d':'#dc2626';if(!best.ok[k])s.style.textDecoration='underline';p.appendChild(s);if(!/[’'\-]$/.test(w))p.appendChild(document.createTextNode(' '))});
-  note.textContent=(best.n===W.length?'🌟 Excellent ! Tous les mots sont compris.':'Écoute et répète les mots en rouge.')+' (J’ai entendu : « '+best.said+' »)'};
- r.onerror=function(e){done=true;note.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Autorise le micro, puis réessaie.':e.error==='network'?'Il faut Internet pour cette vérification.':'Je n’ai rien entendu. Réessaie.'};
- r.onend=function(){if(!done)note.textContent='Je n’ai rien entendu. Réessaie.'};
- try{r.start()}catch(e){note.textContent='Réessaie dans un instant.'}
+  note.textContent=(best.n===W.length?'🌟 Excellent ! Tous les mots sont compris.':'Écoute et répète les mots en rouge.')+' (J’ai entendu : « '+best.said+' »)'}
+ rb.onclick=function(){
+  if(!R){note.textContent='Pour cette vérification, ouvre le livre avec Chrome ou Edge.';return}
+  if(r){r.stop();return}
+  quiet();if(prononce.r){try{prononce.r.abort()}catch(e){}}
+  var me=r=prononce.r=new R(),err='';segs=[];want=false;me.lang='fr-FR';me.continuous=true;me.interimResults=false;me.maxAlternatives=3;
+  me.onresult=function(e){if(!rb.isConnected){me.abort();return}segs=[].slice.call(e.results).map(function(x){return [].slice.call(x)})};
+  me.onerror=function(e){err=e.error};
+  me.onend=function(){clearTimeout(timer);if(r===me)r=null;rb.textContent=REC;rb.className='';
+   if(err==='not-allowed'||err==='service-not-allowed')note.textContent='Autorise le micro, puis réessaie.';
+   else if(err==='network')note.textContent='Il faut Internet pour cette vérification.';
+   else if(!segs.length)note.textContent='Je n’ai rien entendu. Réessaie.';
+   else if(want)check();else note.textContent='Enregistrement terminé. Clique sur Vérifie.';
+   want=false};
+  try{me.start()}catch(e){r=null;note.textContent='Réessaie dans un instant.';return}
+  p.textContent=t;rb.textContent=STOP;rb.className='no';note.textContent='🔴 Lis la phrase, puis clique sur Vérifie.';
+  timer=setTimeout(function(){me.stop()},45000)};
+ vb.onclick=function(){if(r){want=true;r.stop()}else if(segs.length)check();else note.textContent='Enregistre-toi d’abord.'}
 }
 function reading(){
  var i=0,urls={},deck=mix(sents);
  function step(){var t=deck[i%deck.length],c=screen(L.read),p=el('div','',c,t);p.style.fontSize='25px';var mine;
+  if(prononce.r){try{prononce.r.abort()}catch(e){}}
   btn(c,L.listen,function(){say(t,false)});
-  var rb=btn(c,L.rec,function(){
+  if(AR){var rb=btn(c,L.rec,function(){
    if(rec&&rec.state==='recording'){rec.stop();return}
    quiet();if(!navigator.mediaDevices||!window.MediaRecorder){note.textContent=L.nomic;return}
    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){if(!rb.isConnected){s.getTracks().forEach(function(x){x.stop()});return}var chunks=[];rec=new MediaRecorder(s);rec.ondataavailable=function(e){chunks.push(e.data)};
     rec.onstop=function(){s.getTracks().forEach(function(x){x.stop()});urls[i]=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));mine.disabled=false;rb.textContent=L.rec;rb.className=''};rec.start();rb.textContent=L.stop;rb.className='no';note.textContent='🔴'}).catch(function(){note.textContent=L.nomic})});
-  mine=btn(c,L.mine,function(){quiet();player=new Audio(urls[i]);player.play();note.textContent='🌟'});mine.disabled=!urls[i];
-  if(!AR)btn(c,'✔ Vérifie ma prononciation',function(){prononce(t,p,note)});
-  var note=el('div','',c,'');btn(c,L.next,function(){i++;step()},'alt');foot(c)}
+  mine=btn(c,L.mine,function(){quiet();player=new Audio(urls[i]);player.play();note.textContent='🌟'});mine.disabled=!urls[i]}
+  var qb=AR?null:btn(c,'🎙️ M’enregistrer',function(){}),vb=AR?null:btn(c,'✔ Vérifie ma prononciation',function(){});
+  var note=el('div','',c,'');if(!AR)prononce(t,p,note,qb,vb);btn(c,L.next,function(){i++;step()},'alt');foot(c)}
  step()}
 /* ---- 4. certificate ---- */
 function certificate(){
@@ -1108,11 +1120,13 @@ if(document.readyState==='complete')setTimeout(start,700);else addEventListener(
 </script>
 
 
+
 <script id="ui">
 (function(){
 /* En mode English : boutons, menus et messages des jeux en anglais. Les textes et les questions restent en français. */
 var D={
-'🎮 Jeux':'🎮 Games','🎯 Défi grammaire':'🎯 Grammar challenge','⚡ Grammaire rapide':'⚡ Quick grammar','Sans faute !':'No mistakes!','Révision':'Review','⚡ Vocabulaire rapide':'⚡ Quick vocabulary','📚 Toutes les questions':'📚 All questions','🔴 Jouer en direct avec la classe':'🔴 Play live with the class','👩‍🏫 Enseignante : créer une partie':'👩‍🏫 Teacher: create a game','🙋 Élève : rejoindre':'🙋 Student: join','Code de la partie':'Game code','Ton prénom':'Your first name','✅ Entrer':'✅ Enter','Ouvrez 🎮 puis « Jouer en direct » et tapez le code':'Open 🎮, then “Play live”, and type the code','Joueurs':'Players','▶ Commencer':'▶ Start','minutes':'minutes','⏹ Terminer la partie':'⏹ End the game','Attends que l’enseignante commence…':'Wait for the teacher to start…','🏁 Partie terminée !':'🏁 Game over!','Problème de connexion. Réessaie.':'Connection problem. Try again.','Ce code n’existe pas.':'This code does not exist.','Ta place':'Your place','🔄 Nouvelle partie':'🔄 New game','📇 Cartes de vocabulaire':'📇 Vocabulary cards','💰 Quiz au trésor':'💰 Treasure quiz','Touche la carte pour la retourner':'Tap the card to flip it','✅ Je sais':'✅ I know it','🔁 À revoir':'🔁 Review it','Choisis un coffre !':'Choose a chest!','Toi':'You','Tu prends':'You take','Temps écoulé !':'Time is up!','🎡 La roue de la parole':'🎡 Speaking wheel','🏁 Quiz en équipes':'🏁 Team quiz','🃏 Cartes mémoire':'🃏 Memory cards','🔁 Je révise mes erreurs':'🔁 Review my mistakes','🎡 Tourner la roue':'🎡 Spin the wheel','💡 Réponse proposée':'💡 Suggested answer','Équipe verte':'Green team','Équipe rouge':'Red team','Essais':'Tries','Égalité !':'Tie!','🤝 Égalité !':'🤝 Tie!','Aucune erreur à revoir. Bravo ! 🌟':'No mistakes to review. Well done! 🌟','Réponds à voix haute avec une phrase complète.':'Answer out loud in a full sentence.','Plus de jeux':'More games','👂 Dictée secrète':'👂 Secret dictation','⚡ Défi 60 secondes':'⚡ 60-second challenge','🎙️ Je lis et je m’écoute':'🎙️ I read and listen to myself','📜 Mon certificat':'📜 My certificate','✕ Fermer':'✕ Close','Fermer':'Close','↩ Retour':'↩ Back','🔊 Écouter':'🔊 Listen','🧩 Construire ce que j’entends':'🧩 Build what I hear','🎙️ M’enregistrer':'🎙️ Record myself','⏹ Arrêter':'⏹ Stop','▶ Mon enregistrement':'▶ My recording','Suivant ▶':'Next ▶','Le micro n’est pas disponible ici.':'The microphone is not available here.','Écris ton prénom':'Type your first name','📜 Créer mon certificat':'📜 Create my certificate','⬇️ Télécharger le certificat':'⬇️ Download the certificate','Tout':'All','📚 Tout le livret':'📚 Whole booklet','🎮 JEUX : Dictée • Défi • Je m’enregistre • Certificat':'🎮 GAMES: Dictation • Challenge • Record • Certificate',
+'🎮 Jeux':'🎮 Games','🎯 Défi grammaire':'🎯 Grammar challenge','⚡ Grammaire rapide':'⚡ Quick grammar','Sans faute !':'No mistakes!','Révision':'Review','⚡ Vocabulaire rapide':'⚡ Quick vocabulary','📚 Toutes les questions':'📚 All questions','🔴 Jouer en direct avec la classe':'🔴 Play live with the class','👩‍🏫 Enseignante : créer une partie':'👩‍🏫 Teacher: create a game','🙋 Élève : rejoindre':'🙋 Student: join','Code de la partie':'Game code','Ton prénom':'Your first name','✅ Entrer':'✅ Enter','Ouvrez 🎮 puis « Jouer en direct » et tapez le code':'Open 🎮, then “Play live”, and type the code','Joueurs':'Players','▶ Commencer':'▶ Start','minutes':'minutes','⏹ Terminer la partie':'⏹ End the game','Attends que l’enseignante commence…':'Wait for the teacher to start…','🏁 Partie terminée !':'🏁 Game over!','Problème de connexion. Réessaie.':'Connection problem. Try again.','Ce code n’existe pas.':'This code does not exist.','Ta place':'Your place','🔄 Nouvelle partie':'🔄 New game','📇 Cartes de vocabulaire':'📇 Vocabulary cards','💰 Quiz au trésor':'💰 Treasure quiz','Touche la carte pour la retourner':'Tap the card to flip it','✅ Je sais':'✅ I know it','🔁 À revoir':'🔁 Review it','Choisis un coffre !':'Choose a chest!','Toi':'You','Tu prends':'You take','Temps écoulé !':'Time is up!','🎡 La roue de la parole':'🎡 Speaking wheel','🏁 Quiz en équipes':'🏁 Team quiz','🃏 Cartes mémoire':'🃏 Memory cards','🔁 Je révise mes erreurs':'🔁 Review my mistakes','🎡 Tourner la roue':'🎡 Spin the wheel','💡 Réponse proposée':'💡 Suggested answer','Équipe verte':'Green team','Équipe rouge':'Red team','Essais':'Tries','Égalité !':'Tie!','🤝 Égalité !':'🤝 Tie!','Aucune erreur à revoir. Bravo ! 🌟':'No mistakes to review. Well done! 🌟','Réponds à voix haute avec une phrase complète.':'Answer out loud in a full sentence.','Plus de jeux':'More games','👂 Dictée secrète':'👂 Secret dictation','⚡ Défi 60 secondes':'⚡ 60-second challenge','🎙️ Je lis et je m’écoute':'🎙️ I read and listen to myself','📜 Mon certificat':'📜 My certificate','✕ Fermer':'✕ Close','Fermer':'Close','↩ Retour':'↩ Back','🔊 Écouter':'🔊 Listen','🧩 Construire ce que j’entends':'🧩 Build what I hear','🎙️ M’enregistrer':'🎙️ Record myself','⏹ Arrêter':'⏹ Stop','▶ Mon enregistrement':'▶ My recording','Suivant ▶':'Next ▶','Le micro n’est pas disponible ici.':'The microphone is not available here.','Écris ton prénom':'Type your first name','📜 Créer mon certificat':'📜 Create my certificate','Enregistre-toi d’abord.':'Record yourself first.','🔴 Lis la phrase, puis clique sur Vérifie.':'🔴 Read the sentence, then click Check.','Enregistrement terminé. Clique sur Vérifie.':'Recording finished. Click Check.',
+'⬇️ Télécharger le certificat':'⬇️ Download the certificate','Tout':'All','📚 Tout le livret':'📚 Whole booklet','🎮 JEUX : Dictée • Défi • Je m’enregistre • Certificat':'🎮 GAMES: Dictation • Challenge • Record • Certificate',
 '📺 Étudier ensemble (sans appareils)':'📺 Study together (no devices)','⚡ Vocabulaire':'⚡ Vocabulary','✏️ Grammaire':'✏️ Grammar','👁 Voir la réponse':'👁 Show the answer','🎉 Bravo à tous !':'🎉 Well done, everyone!','👥 Comment joue la classe ?':'👥 How does the class play?','🤝 Tous ensemble':'🤝 All together','👥 2 équipes':'👥 2 teams',
 '✅ Bravo !':'✅ Well done!','🧩 Construis la réponse (attention aux pièges !)':'🧩 Build the answer (watch out for traps!)','🔤 Forme le mot (attention aux lettres et aux accents pièges !)':'🔤 Build the word (watch out for trap letters and accents!)',
 '🎵 Musique':'🎵 Music','🔇 Musique':'🔇 Music','Musique':'Music','🌱 Débutant':'🌱 Beginner','🚴 Sportif':'🚴 Sporty','🏅 Athlète':'🏅 Athlete','🥇 Champion':'🥇 Champion','👑 Légende':'👑 Legend',
