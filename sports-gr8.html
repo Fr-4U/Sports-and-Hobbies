@@ -764,15 +764,38 @@ var ST=AR?{t:'📺 الدِّرَاسَةُ مَعًا (بِدُونِ أَجْ�
 function study(){var c=screen(ST.t);btn(c,ST.all,function(){studyRun(mix(vocabQ().concat(quizItems())).slice(0,20))});btn(c,ST.voc,function(){studyRun(vocabQ().slice(0,20))});
  if(SP)btn(c,ST.gr,function(){studyRun(gramItems(20))});
  if(AR&&SP&&SP.s){btn(c,'🎯 '+L.irab.replace('🎯 ',''),irab);btn(c,'🧱 بِنَاءُ الجُمْلَةِ',function(){irab(true)})}foot(c)}
-function studyRun(list){var i=0,stars=0;
- function step(){var c=screen(ST.t);
-  if(i>=list.length){el('div','big',c,ST.end);el('div','big',c,'⭐ '+stars+' / '+list.length);[523,659,784,1047].forEach(function(f,z){setTimeout(function(){beep(f,.3)},z*140)});btn(c,L.next,study,'ok');btn(c,L.close,shut,'alt');return}
-  var it=list[i],done=false;var t=c.querySelector('.big');t.style.cssText='font-size:1.2em;margin:0';el('div','',c,(i+1)+' / '+list.length+'    ⭐ '+stars).dir='ltr';var q=el('div','',c,it.q);q.dir='auto';q.style.cssText='font-size:1.6em;white-space:pre-line;margin:4px 0';var box=el('div','',c);box.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:0 12px';
-  function reveal(b){if(done)return;done=true;[].forEach.call(box.children,function(x){x.disabled=true;if(x.dataset.v===it.right){x.className='ok';x.disabled=false;x.style.pointerEvents='none'}});
-   if(b){if(b.dataset.v===it.right){stars++;beep(880,.2)}else{b.className='no';b.disabled=false;b.style.pointerEvents='none';beep(180,.3)}}sb.hidden=true}
+var TT=AR?{who:'👥 كَيْفَ يَلْعَبُ الصَّفُّ؟',one:'🤝 مَعًا',n:function(k){return '👥 '+k+' فِرَقٍ'},two:'👥 فَرِيقَانِ',team:'الفَرِيقُ ',turn:'دَوْرُ ',chest:'🎁 اِخْتَارُوا صُنْدُوقًا',steal:'🏴‍☠️ أَخَذْتُمْ 100 مِنَ المُتَقَدِّمِ!',win:'🏆 الفَائِزُ: ',tie:'🤝 تَعَادُلٌ!'}
+ :{who:'👥 Comment joue la classe ?',one:'🤝 Tous ensemble',n:function(k){return '👥 '+k+' équipes'},two:'👥 2 équipes',team:'Équipe ',turn:'Au tour de : ',chest:'🎁 Choisissez un coffre',steal:'🏴‍☠️ Vous prenez 100 à l’équipe en tête !',win:'🏆 Gagnant : ',tie:'🤝 Égalité !'};
+/* the live game without devices: teams answer in turn on the TV, open chests, against the clock */
+function studyRun(list){var c=screen(ST.t),nt=2;el('div','',c,TT.who);
+ var bs=[1,2,3,4].map(function(k){var b=btn(c,k===1?TT.one:k===2?TT.two:TT.n(k),function(){nt=k;bs.forEach(function(x,j){x.className=j===k-1?'':'alt'})},k===2?'':'alt');return b});
+ [3,5,7].forEach(function(m){btn(c,L.start+' ('+m+' '+L.mins+')',function(){play_(list,nt,m)},'ok')});foot(c)}
+function play_(list,nt,mins){var teams=[],i=0,turn=0,stars=0,asked=0,end=Date.now()+mins*60000,deck=list.slice(),colors=['🔴','🔵','🟢','🟡'];
+ for(var k=0;k<nt;k++)teams.push({n:colors[k]+' '+TT.team+(k+1),g:0});
+ var left=function(){return Math.max(0,Math.ceil((end-Date.now())/1000))};
+ function over(){var c=screen(ST.t);el('div','big',c,ST.end);
+  if(nt>1){var top=teams.slice().sort(function(a,b){return b.g-a.g});el('div','big',c,top[0].g===top[1].g?TT.tie:TT.win+top[0].n);board(el('div','xrank',c),top,true)}else el('div','big',c,'💰 '+teams[0].g+'    ⭐ '+stars+' / '+asked);
+  [523,659,784,1047].forEach(function(f,z){setTimeout(function(){beep(f,.3)},z*140)});btn(c,L.next,study,'ok');btn(c,L.close,shut,'alt')}
+ function compact(bs){bs.forEach(function(b){b.style.setProperty('padding','1.6vmin 8px','important');b.style.setProperty('margin-top','10px','important')})}
+ function head(c){var t=c.querySelector('.big');t.style.cssText='font-size:1.2em;margin:0';var h=el('div','',c);h.dir='ltr';
+  var score=el('div','',c,teams.map(function(x,j){return (nt>1?x.n+'  ':'')+'💰 '+x.g}).join('     '));score.style.fontSize='.85em';
+  var show=function(){h.textContent='⏱️ '+clock(left())+'    ⭐ '+stars};show();var iv=setInterval(function(){if(!c.isConnected){clearInterval(iv);return}show();if(!left()){clearInterval(iv);over()}},500)}
+ function step(){if(!left())return over();if(i>=deck.length){deck=mix(list);i=0}
+  var c=screen(ST.t);head(c);var it=deck[i],done=false;
+  if(nt>1)el('div','',c,TT.turn+teams[turn].n).style.fontWeight='900';
+  var q=el('div','',c,it.q);q.dir='auto';q.style.cssText='font-size:1.5em;white-space:pre-line;margin:2px 0';var box=el('div','',c);box.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:0 12px';
+  var go=function(){i++;turn=(turn+1)%nt;step()};
+  function reveal(b){if(done)return;done=true;asked++;[].forEach.call(box.children,function(x){x.disabled=true;x.style.pointerEvents='none';if(x.dataset.v===it.right){x.className='ok';x.disabled=false}});sb.hidden=true;
+   if(b){if(b.dataset.v===it.right){stars++;beep(880,.2);setTimeout(function(){if(c.isConnected)chest()},800)}else{b.className='no';b.disabled=false;beep(180,.3)}}}
   mix(it.opts).forEach(function(o){var b=btn(box,o,function(){reveal(b)});b.dataset.v=o;b.dir='auto'});
-  var sb=btn(c,ST.show,function(){reveal()},'alt');var row=el('div','',c);row.style.cssText='display:grid;grid-template-columns:2fr 2fr 1fr;gap:0 12px';row.appendChild(sb);var nx=btn(row,L.next,function(){i++;step()},'ok');var cl=btn(row,L.close,shut,'alt');
-  [].concat([].slice.call(box.children),[sb,nx,cl]).forEach(function(b){b.style.setProperty('padding','1.6vmin 8px','important');b.style.setProperty('margin-top','10px','important')})}
+  var row=el('div','',c);row.style.cssText='display:grid;grid-template-columns:2fr 2fr 1fr;gap:0 12px';var sb=btn(row,ST.show,function(){reveal()},'alt'),nx=btn(row,L.next,go,'ok'),cl=btn(row,L.close,shut,'alt');
+  compact([].slice.call(box.children).concat([sb,nx,cl]));
+  function chest(){var d=screen(ST.t);head(d);var me=teams[turn];el('div','big',d,(nt>1?me.n+' : ':'')+TT.chest);var r=el('div','',d);r.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px';
+   var prizes=mix([50,100,150,200,nt>1?'steal':100]).slice(0,3),opened=false;
+   prizes.forEach(function(p){var b=btn(r,'🎁',function(){if(opened)return;opened=true;
+     if(p==='steal'){var lead=teams.filter(function(x){return x!==me}).sort(function(a,b){return b.g-a.g})[0],v=Math.min(100,lead.g);if(v){lead.g-=v;me.g+=v;b.textContent='🏴‍☠️';el('div','big',d,TT.steal)}else{me.g+=50;b.textContent='💰 50'}}else{me.g+=p;b.textContent='💰 '+p}
+     [523,784,1047].forEach(function(f,z){setTimeout(function(){beep(f)},z*100)});setTimeout(function(){if(d.isConnected)go()},1800)});b.style.fontSize='2.4em'})
+  }}
  step()}
 /* teacher */
 function host(){var c=screen(L.live),h=sget('xhost');
