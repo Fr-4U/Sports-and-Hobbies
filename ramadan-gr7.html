@@ -465,7 +465,8 @@ function say(text,isWord){quiet();
  var u=new SpeechSynthesisUtterance(text),v=speechSynthesis.getVoices(),f=v.filter(function(x){return x.lang.replace('_','-')==='fr-CA'})[0]||v.filter(function(x){return x.lang.indexOf('fr')===0})[0];u.lang='fr-CA';if(f)u.voice=f;u.rate=.85;speechSynthesis.speak(u)}
 var beep=function(f,d){try{var a=beep.a||(beep.a=new(window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(d||.15))}catch(e){}};
 var st=el('style','',document.head);
-st.textContent='.xb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:60;border:3px solid #fff;border-radius:40px;background:linear-gradient(135deg,#7b1fa2,#1e88e5);color:#fff;font:900 18px system-ui;padding:10px 16px;box-shadow:0 4px 14px #0006;cursor:pointer}'+
+st.textContent='.xb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:60;border:3px solid #fff;border-radius:40px;background:linear-gradient(135deg,#7b1fa2,#1e88e5);color:#fff;font:900 26px system-ui;padding:16px 26px;box-shadow:0 4px 18px #0008;cursor:pointer;animation:xp 2s infinite}@keyframes xp{50%{scale:1.1}}'+
+'.xtop{display:block;width:calc(100% - 16px);max-width:860px;margin:14px auto;box-sizing:border-box;border:4px solid #ffd600;border-radius:22px;background:linear-gradient(135deg,#7b1fa2,#e91e63);color:#fff;font:900 24px/1.6 system-ui;padding:16px;cursor:pointer;box-shadow:0 6px 18px #0005;text-align:center}'+
 '.xw{position:fixed;inset:0;z-index:90000;background:#1d0f3df2;overflow:auto;padding:14px;box-sizing:border-box;font-family:system-ui;text-align:center}.xc{background:#fff8e1;color:#3b1d6e;border:5px solid #ffb300;border-radius:24px;padding:16px;max-width:520px;margin:0 auto;font:800 19px/1.7 system-ui}'+
 '.xc button{display:block;width:100%;box-sizing:border-box;margin:9px 0 0;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:800 19px system-ui;padding:12px;cursor:pointer}.xc button.alt{background:#e0d7f3;color:#3b1d6e}.xc button.ok{background:#8ee6a5;color:#063}.xc button.no{background:#ff9e93;color:#600}.xc button:disabled{opacity:.45}'+
 '.xc .big{font-size:30px;margin:10px 0}.xc input{font:700 20px system-ui;width:100%;box-sizing:border-box;padding:10px;border:2px solid #7b1fa2;border-radius:14px;text-align:center}.xc canvas{width:100%;border-radius:12px;margin-top:10px}.map .defi{display:none}';
@@ -476,6 +477,10 @@ function shut(){stopAll();if(win){win.remove();win=null}}
 function foot(c){btn(c,L.back,menu,'alt');btn(c,L.close,shut,'alt')}
 function menu(){var c=screen(L.title);btn(c,L.dict,dictation);btn(c,L.chal,challenge);btn(c,L.read,reading);btn(c,L.cert,certificate);btn(c,L.close,shut,'alt')}
 var mb=btn(document.body,L.menu,menu,'xb');
+var top=el('button','xtop');top.type='button';top.onclick=menu;top.textContent=AR?'🎮 أَلْعَابٌ: إِمْلَاءٌ • تَحَدٍّ • تَسْجِيلٌ • شَهَادَةٌ':'🎮 JEUX : Dictée • Défi • Je m’enregistre • Certificat';
+var tabs=AR&&document.getElementById('tabs');
+if(tabs)tabs.parentNode.insertBefore(top,tabs);else{var m=document.querySelector('main')||document.body,first=m.querySelector('.p,.pg,section:not(.ps)');if(first)first.parentNode.insertBefore(top,first);else m.insertBefore(top,m.firstChild)}
+if(AR){var rw=document.querySelector('.rwb');if(rw){rw.style.fontSize='24px';rw.style.padding='14px 22px'}}
 /* ---- 1. dictation ---- */
 function pieces(text,isWord){
  if(!isWord){var parts=AR?clean(text):text.split(/\s+/);if(parts.length>10){var out=[];for(var i=0;i<parts.length;i+=2)out.push(parts.slice(i,i+2).join(' '));parts=out}
