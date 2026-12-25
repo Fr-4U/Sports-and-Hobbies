@@ -539,6 +539,27 @@ function challenge(){
  timer=setInterval(function(){left--;if(left<=0){left=0;clearInterval(timer);var r=Math.max(get(key,0),score);put(key,r);word.textContent='🏁 '+score;box.textContent='';if(score&&score>=r)box.textContent='🏆 🎉';btn(box,L.chal,challenge);
    var me=get('fnick','');if(!AR&&cfg.post&&me&&r&&typeof URL!=='undefined')fetch('https://script.google.com/macros/s/AKfycbxAymHRH3Wa3Gg4BbrRd-VYw7gbzv1WE_LWkskTflwiPS_65_ZmI9c-r7dD_OsiwRkG/exec',{method:'POST',mode:'no-cors',body:JSON.stringify({name:me,page:cfg.post,stars:Math.min(r,60),total:60})}).catch(function(){})}show()},1000)}
 /* ---- 3. read aloud and record ---- */
+function prononce(t,p,note){
+ var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){note.textContent='Pour cette vérification, ouvre le livre avec Chrome ou Edge.';return}
+ quiet();if(rec&&rec.state==='recording')rec.stop();
+ if(prononce.r){try{prononce.r.abort()}catch(e){}}
+ var r=prononce.r=new R(),done=false;r.lang='fr-FR';r.interimResults=false;r.maxAlternatives=3;
+ var norm=function(w){return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'')};
+ var cut=function(s){return s.replace(/[’'\-]/g,function(m){return m+' '}).split(/\s+/).filter(Boolean)};
+ p.textContent=t;note.textContent='🎙️ Parle maintenant… lis la phrase.';
+ r.onresult=function(e){done=true;var W=cut(t),best=null;
+  [].slice.call(e.results[0]).forEach(function(alt){
+   var H=cut(alt.transcript).map(norm),A=W.map(norm),L=[],i,j;
+   for(i=A.length;i>=0;i--){L[i]=[];for(j=H.length;j>=0;j--)L[i][j]=i===A.length||j===H.length?0:A[i]===H[j]?1+L[i+1][j+1]:Math.max(L[i+1][j],L[i][j+1])}
+   var ok=A.map(function(a){return !a});for(i=0,j=0;i<A.length&&j<H.length;){if(A[i]===H[j]){ok[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+   var n=ok.filter(Boolean).length;if(!best||n>best.n)best={n:n,ok:ok,said:alt.transcript}});
+  p.textContent='';W.forEach(function(w,k){var s=document.createElement('span');s.textContent=w;s.style.color=best.ok[k]?'#15803d':'#dc2626';if(!best.ok[k])s.style.textDecoration='underline';p.appendChild(s);if(!/[’'\-]$/.test(w))p.appendChild(document.createTextNode(' '))});
+  note.textContent=(best.n===W.length?'🌟 Excellent ! Tous les mots sont compris.':'Écoute et répète les mots en rouge.')+' (J’ai entendu : « '+best.said+' »)'};
+ r.onerror=function(e){done=true;note.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Autorise le micro, puis réessaie.':e.error==='network'?'Il faut Internet pour cette vérification.':'Je n’ai rien entendu. Réessaie.'};
+ r.onend=function(){if(!done)note.textContent='Je n’ai rien entendu. Réessaie.'};
+ try{r.start()}catch(e){note.textContent='Réessaie dans un instant.'}
+}
 function reading(){
  var i=0,urls={},deck=mix(sents);
  function step(){var t=deck[i%deck.length],c=screen(L.read),p=el('div','',c,t);p.style.fontSize='25px';var mine;
@@ -549,6 +570,7 @@ function reading(){
    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){if(!rb.isConnected){s.getTracks().forEach(function(x){x.stop()});return}var chunks=[];rec=new MediaRecorder(s);rec.ondataavailable=function(e){chunks.push(e.data)};
     rec.onstop=function(){s.getTracks().forEach(function(x){x.stop()});urls[i]=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));mine.disabled=false;rb.textContent=L.rec;rb.className=''};rec.start();rb.textContent=L.stop;rb.className='no';note.textContent='🔴'}).catch(function(){note.textContent=L.nomic})});
   mine=btn(c,L.mine,function(){quiet();player=new Audio(urls[i]);player.play();note.textContent='🌟'});mine.disabled=!urls[i];
+  if(!AR)btn(c,'✔ Vérifie ma prononciation',function(){prononce(t,p,note)});
   var note=el('div','',c,'');btn(c,L.next,function(){i++;step()},'alt');foot(c)}
  step()}
 /* ---- 4. certificate ---- */
