@@ -866,11 +866,13 @@ if(document.readyState==='complete')setTimeout(start,200);else addEventListener(
 </script>
 
 
+
 <script id="cles">
 (function(){
 var F=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
 /* page.case : [mots de la question (non exigés), mot clé 1, mot clé 2...]  (a|b = l’un ou l’autre) */
 var S={
+'sports-gr8':{'16.2':['rejoint','ameliorer|progres|meilleur|apprendre|jeu'],'16.4':['qualites','calme|respect|esprit|discipline|talent'],'16.5':['message','travail|abandonn|perseve|reve|confiance|discipline']},
 'ramadan-gr7':{
 '1.0':['pose','datte','eau','soupe'],'1.1':['pense','personne|gens|pauvre|ceux','nourriture|manger|faim'],'1.2':['boit|parce|pour','gratitude|patience|apprecie|remerci|moment'],
 '3.0':['trie','cereale','riz','lentille','conserve'],'3.1':['respect','parle|question|indiscret|parce'],'3.2':['aider|signifie|c est','respect|gener|dignite|honte'],
@@ -909,7 +911,7 @@ function start(){
    return true;
   }
   f.setAttribute('data-cle',k);
-  window.GAME.page((F==='index'?'u1-':'ram-')+(i+1),p).add('cle'+a[1],[f],['change'],check);
+  window.GAME.page((F==='index'?'u1-':F==='sports-gr8'?'g8-':'ram-')+(i+1),p).add('cle'+a[1],[f],['change'],check);
  });
 }
 if(document.readyState==='complete')setTimeout(start,700);else addEventListener('load',function(){setTimeout(start,700)});
