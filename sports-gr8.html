@@ -382,6 +382,41 @@ document.addEventListener('click',function(e){var f=e.target.closest&&e.target.c
  build(f)});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.puz)build(e.target)});
 /* ---------- Arabic stories ---------- */
+/* ---------- Arabic: animal stickers and trophies, kept across all stories ---------- */
+function rewards(){
+ var ZOO=['🐪','🐄','🐑','🐟','🕊️','🐝','🐜','🐘','🦁','🐎','🦋','🐢','🐬','🐳','🦒','🐼','🦊','🐰','🦉','🦚','🦌','🐿️','🐧','🦜','🐙','🦓','🐐','🐦','🐞','🦩'];
+ var AT=[3,8,15];while(AT.length<ZOO.length)AT.push(AT[AT.length-1]+10);
+ var KEY='ar-rewards',get=function(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}},R=get();R.best=R.best||{};R.cups=R.cups||{};
+ var put=function(){try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+ var story=(location.pathname.split('/').pop()||'').replace('.html',''),now=0;
+ var sumAll=function(){return Object.keys(R.best).reduce(function(a,k){return a+R.best[k]},0)},stickers=function(){var t=sumAll();return AT.filter(function(n){return t>=n}).length};
+ var css=el('style','',document.head);
+ css.textContent='.rwb{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:60;border:3px solid #fff;border-radius:40px;background:linear-gradient(135deg,#ff9800,#e91e63);color:#fff;font:900 18px system-ui;padding:10px 16px;box-shadow:0 4px 14px #0006;cursor:pointer}'+
+ '.rwin{position:fixed;inset:0;z-index:100000;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}.rwc{background:#fff8e1;border:6px solid #ffb300;border-radius:26px;padding:18px;max-width:420px;width:100%;max-height:85vh;overflow:auto;text-align:center;color:#3b1d6e;font:800 22px system-ui}'+
+ '.rwbig{font-size:110px;line-height:1.3;animation:rwpop .7s}@keyframes rwpop{0%{scale:.1;rotate:-40deg}70%{scale:1.25}100%{scale:1}}.rwg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;direction:ltr}.rwg span{font-size:34px;background:#fff;border-radius:14px;padding:4px 0;border:2px solid #ffe082}.rwg span.off{filter:grayscale(1);opacity:.35}'+
+ '.rwc button{font:900 18px system-ui;border:0;border-radius:30px;background:#3b1d6e;color:#fff;padding:10px 26px;margin-top:8px;cursor:pointer}.rwf{position:fixed;top:-40px;z-index:100001;font-size:28px;pointer-events:none;animation:rwfall 2.4s ease-in forwards}@keyframes rwfall{to{translate:0 110vh;rotate:360deg}}';
+ var b=el('button','rwb',document.body);b.type='button';b.dir='ltr';
+ var label=function(){b.textContent='🎒 '+stickers()+'  🏆 '+Object.keys(R.cups).length};label();
+ var win=function(){var w=el('div','rwin',document.body),c=el('div','rwc',w);return [w,c]};
+ var closer=function(w,c){var x=el('button','',c,'تَابِعْ ▶');x.type='button';x.onclick=function(){w.remove()}};
+ var rain=function(list){for(var i=0;i<28;i++){var f=el('div','rwf',document.body,list[i%list.length]);f.style.left=Math.random()*95+'vw';f.style.animationDelay=Math.random()+'s';setTimeout(function(x){x.remove()},3800,f)}};
+ var gift=function(icon,text){var p=win();el('div','rwbig',p[1],icon);el('div','',p[1],text);closer(p[0],p[1]);rain([icon,'⭐','🎉','✨']);try{yes()}catch(e){}};
+ b.onclick=function(){var p=win(),c=p[1],n=stickers(),t=sumAll();el('div','',c,'🎒 مَجْمُوعَتِي');var g=el('div','rwg',c);ZOO.forEach(function(z,i){el('span',i<n?'':'off',g,i<n?z:'❓')});
+  if(n<ZOO.length)el('div','',c,'بَقِيَ '+(AT[n]-t)+' ⭐ لِلْمُلْصَقِ القَادِمِ');el('div','',c,'🏆 الكُؤُوسُ: '+Object.keys(R.cups).length);var cg=el('div','rwg',c);Object.keys(R.cups).forEach(function(){el('span','',cg,'🏆')});closer(p[0],c)};
+ var queue=function(f){var wait=function(){if(document.querySelector('.rwin'))setTimeout(wait,600);else f()};setTimeout(wait,500)};
+ window.PUZ.bonus=function(k,n){if(n>(R.best[k]||0)){R.best[k]=n;put();label()}};
+ window.PUZ.cups=function(){return Object.keys(R.cups).filter(function(k){return k.indexOf(story+'-')===0}).length};
+ window.PUZ.stars=sumAll;
+ var old=window.score;
+ window.score=function(first){
+  var page=window.lastEl&&window.lastEl.closest('.page'),before=stickers();old.apply(this,arguments);
+  now++;if(now>(R.best[story]||0))R.best[story]=now;
+  var after=stickers(),k=page?pg.indexOf(page):-1,cup=k>=0&&done[k]===total(page);
+  if(after>before)queue(function(){gift(ZOO[after-1],'🎉 مُلْصَقٌ جَدِيدٌ!')});
+  if(cup&&!R.cups[story+'-'+k]){R.cups[story+'-'+k]=1;queue(function(){gift('🏆','أَحْسَنْتَ! كَأْسٌ جَدِيدَةٌ!')})}
+  put();label()};
+ var again=document.getElementById('again');if(again)again.addEventListener('click',function(){now=0});
+}
 var AR=typeof opn!=='undefined'&&typeof voc!=='undefined';
 function arabic(){
  var rtlTitle='🧩 رَكِّبِ الجَوَابَ (اِحْذَرِ الفِخَاخَ!)',clean=function(t){return t.replace(/[.،؛:!؟«»"()]/g,'').split(/\s+/).filter(Boolean)};
@@ -411,9 +446,118 @@ function arabic(){
     open({parts:parts,traps:traps,rtl:true,anchor:q,title:'🔤 رَكِّبِ الكَلِمَةَ (اِنْتَبِهْ لِلْحَرَكَاتِ!)',sep:function(a){return a.join('')},
      done:function(r){var ok=r===v[0];if(ok){b.textContent=v[0];b.className='good';b.disabled=true;win(q,first)}else{first=false;try{nope()}catch(e){}}return ok}})}})}
  var again=document.getElementById('again');if(again)again.addEventListener('click',function(){if(box){box.remove();box=null}words();openQ();try{show()}catch(e){}});
+ rewards();
  words();openQ();try{show()}catch(e){}
  var t=document.getElementById('tabs');if(t)t.addEventListener('click',close);
 }
+window.PUZ=window.PUZ||{};window.PUZ.open=open;window.PUZ.close=close;
 if(AR)arabic();else{prepare();setTimeout(prepare,800);setTimeout(prepare,3000)}
+})();
+
+;/* four extra games: dictation, 60 s challenge, read aloud and record, certificate */
+(function(){
+var mix=function(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a};
+var el=function(t,c,p,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(p)p.appendChild(e);return e};
+var btn=function(p,x,f,c){var b=el('button',c||'',p,x);b.type='button';b.onclick=f;return b};
+var get=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null?d:v}catch(e){return d}},put=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var AR=typeof opn!=='undefined'&&typeof voc!=='undefined';
+var file=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
+var pairs=function(s){return s.split(';').map(function(x){return x.split('=')})};
+var FR={
+index:{title:'Les sports et les loisirs, Unité 1',ids:/^u1-/,
+ w:'la course=race;la défaite=defeat;ensemble=together;la discipline=discipline;l’équipe=team;un but=a goal;un tournoi=tournament;un joueur=a player;une collation=a snack;une bouteille=a bottle;le ballon=the ball;gagner=to win;courir=to run;jouer=to play;l’énergie=energy',
+ s:['Ils vont au parc samedi matin.','Ils courent encore et le Prophète gagne.','Ils prennent une bouteille d’eau et une collation.','On se retrouve après le match.','Nous partons demain pour un tournoi.','Karim ne joue pas au football.','Youssef marque un but au match.']},
+'sports-gr8':{title:'Les sports et les loisirs, 8e année',ids:/^g8-/,
+ w:'la persévérance=perseverance;l’humilité=humility;le respect=respect;la discipline=discipline;un modèle=a role model;le courage=courage;le talent=talent;une valeur=a value;un rêve=a dream;une équipe=a team;un obstacle=an obstacle;réussir=to succeed;abandonner=to give up;la passion=passion;la détermination=determination',
+ s:['Je joue au football avec mes amis.','Je respecte mes parents et mes professeurs.','Nos valeurs sont très importantes.','Il faut travailler et ne jamais abandonner.','Elle est un modèle pour les jeunes.','Je travaille dur pour réussir à l’école.','Bilqis a gardé son hijab.']},
+'ramadan-gr7':{title:'Le Ramadan, 7e année',ids:/^ram-\d{1,2}$/,post:'ram-198',
+ w:'le repas=meal;une datte=a date (fruit);le silence=silence;la gratitude=gratitude;la patience=patience;le partage=sharing;la proximité=closeness;la soupe=soup;la collecte=collection drive;le quartier=neighbourhood;la nourriture=food;la prière=prayer;la famille=family;l’eau=water;la table=table',
+ s:['Lina prépare le repas avec sa famille.','Elle pose des dattes et de l’eau sur la table.','Lina prend une datte et boit lentement.','Elle remercie sa famille pour ce moment.','Yassine participe à une collecte solidaire.','Nous allons partager le repas ce soir.']},
+'omra-gr8':{title:'Ma Omra pendant le Ramadan',ids:/^ram-1\d\d$/,post:'ram-199',
+ w:'l’aéroport=airport;la porte d’embarquement=boarding gate;l’avion=airplane;la mosquée=mosque;marcher=to walk;le cœur=heart;s’inquiéter=to worry;tout droit=straight ahead;le pilote=pilot;les habits=clothes;répéter=to repeat;l’arrivée=arrival;le voyage=trip;la valise=suitcase;le passeport=passport;une datte=a date (fruit);la prière=prayer;la confiance=trust',
+ s:['Ils avancent vers la porte d’embarquement.','On peut lire le Coran et écouter des rappels.','Le voyage commence dans le cœur.','Restez bien ensemble.','La famille avance en silence.','Il ne reste qu’une seule étape.','Elle est là, mais il y a beaucoup de monde.','Nous boirons Zamzam à l’iftar.']}};
+var cfg=AR?null:FR[file];if(!AR&&!cfg)return;
+var clean=function(t){return t.replace(/[.،؛:!?؟«»"()]/g,'').split(/\s+/).filter(Boolean)};
+var words,sents;
+if(AR){words=voc.filter(function(v){return !/\s/.test(v[0])});sents=opn.map(function(o){return o[1]})}
+else{words=pairs(cfg.w);sents=cfg.s}
+var L=AR?{menu:'🎮 أَلْعَابٌ',title:'أَلْعَابٌ أُخْرَى',dict:'👂 إِمْلَاءُ الِاسْتِمَاعِ',chal:'⚡ تَحَدِّي 60 ثَانِيَةً',read:'🎙️ أَقْرَأُ وَأُسَجِّلُ',cert:'📜 شَهَادَتِي',close:'✕ إِغْلَاقٌ',back:'↩ رُجُوعٌ',listen:'🔊 اِسْتَمِعْ',build:'🧩 رَكِّبْ مَا سَمِعْتَ',rec:'🎙️ سَجِّلْ',stop:'⏹ أَوْقِفْ',mine:'▶ تَسْجِيلِي',next:'التَّالِي ◀',rec0:'أَفْضَلُ نَتِيجَةٍ',nomic:'لَا يُمْكِنُ اسْتِعْمَالُ المِيكْرُوفُونِ هُنَا.',name:'اُكْتُبِ اسْمَكَ',make:'📜 أَنْشِئْ شَهَادَتِي',dl:'⬇️ حَمِّلِ الشَّهَادَةَ'}
+ :{menu:'🎮 Jeux',title:'Plus de jeux',dict:'👂 Dictée secrète',chal:'⚡ Défi 60 secondes',read:'🎙️ Je lis et je m’écoute',cert:'📜 Mon certificat',close:'✕ Fermer',back:'↩ Retour',listen:'🔊 Écouter',build:'🧩 Construire ce que j’entends',rec:'🎙️ M’enregistrer',stop:'⏹ Arrêter',mine:'▶ Mon enregistrement',next:'Suivant ▶',rec0:'Record',nomic:'Le micro n’est pas disponible ici.',name:'Écris ton prénom',make:'📜 Créer mon certificat',dl:'⬇️ Télécharger le certificat'};
+var player=null;
+function quiet(){if(player){player.pause();player=null}if(window.speechSynthesis)speechSynthesis.cancel();if(AR){try{stopRead();stopClip();stopMusic()}catch(e){}}}
+function say(text,isWord){quiet();
+ if(AR){var c=CL[(isWord?'w:':'A:')+text];if(c){player=new Audio('data:audio/mpeg;base64,'+c);player.play().catch(function(){})}return}
+ var u=new SpeechSynthesisUtterance(text),v=speechSynthesis.getVoices(),f=v.filter(function(x){return x.lang.replace('_','-')==='fr-CA'})[0]||v.filter(function(x){return x.lang.indexOf('fr')===0})[0];u.lang='fr-CA';if(f)u.voice=f;u.rate=.85;speechSynthesis.speak(u)}
+var beep=function(f,d){try{var a=beep.a||(beep.a=new(window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(d||.15))}catch(e){}};
+var st=el('style','',document.head);
+st.textContent='.xb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:60;border:3px solid #fff;border-radius:40px;background:linear-gradient(135deg,#7b1fa2,#1e88e5);color:#fff;font:900 18px system-ui;padding:10px 16px;box-shadow:0 4px 14px #0006;cursor:pointer}'+
+'.xw{position:fixed;inset:0;z-index:90000;background:#1d0f3df2;overflow:auto;padding:14px;box-sizing:border-box;font-family:system-ui;text-align:center}.xc{background:#fff8e1;color:#3b1d6e;border:5px solid #ffb300;border-radius:24px;padding:16px;max-width:520px;margin:0 auto;font:800 19px/1.7 system-ui}'+
+'.xc button{display:block;width:100%;box-sizing:border-box;margin:9px 0 0;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:800 19px system-ui;padding:12px;cursor:pointer}.xc button.alt{background:#e0d7f3;color:#3b1d6e}.xc button.ok{background:#8ee6a5;color:#063}.xc button.no{background:#ff9e93;color:#600}.xc button:disabled{opacity:.45}'+
+'.xc .big{font-size:30px;margin:10px 0}.xc input{font:700 20px system-ui;width:100%;box-sizing:border-box;padding:10px;border:2px solid #7b1fa2;border-radius:14px;text-align:center}.xc canvas{width:100%;border-radius:12px;margin-top:10px}.map .defi{display:none}';
+var win=null,timer=0,rec=null;
+function stopAll(){clearInterval(timer);quiet();if(window.PUZ&&PUZ.close)PUZ.close();if(rec&&rec.state==='recording')rec.stop()}
+function screen(title){stopAll();if(!win){win=el('div','xw',document.body);if(AR)win.dir='rtl'}win.textContent='';var c=el('div','xc',win);el('div','big',c,title);return c}
+function shut(){stopAll();if(win){win.remove();win=null}}
+function foot(c){btn(c,L.back,menu,'alt');btn(c,L.close,shut,'alt')}
+function menu(){var c=screen(L.title);btn(c,L.dict,dictation);btn(c,L.chal,challenge);btn(c,L.read,reading);btn(c,L.cert,certificate);btn(c,L.close,shut,'alt')}
+var mb=btn(document.body,L.menu,menu,'xb');
+/* ---- 1. dictation ---- */
+function pieces(text,isWord){
+ if(!isWord){var parts=AR?clean(text):text.split(/\s+/);if(parts.length>10){var out=[];for(var i=0;i<parts.length;i+=2)out.push(parts.slice(i,i+2).join(' '));parts=out}
+  var have={};parts.forEach(function(p){have[p]=1});var pool=[];sents.forEach(function(s){(AR?clean(s):s.split(/\s+/)).forEach(function(w){if(!have[w]){have[w]=1;pool.push(w)}})});return {parts:parts,traps:mix(pool).slice(0,3),words:true}}
+ var p=AR?text.match(/\P{M}\p{M}*/gu):Array.from(text),traps=[];
+ var alt=AR?{'س':'ص','ص':'س','ت':'ط','ط':'ت','ذ':'ز','ز':'ذ','ه':'ح','ح':'ه','ق':'ك','ك':'ق','د':'ض','ض':'ظ','ا':'أ','أ':'إ','ة':'ه','ث':'س','ع':'أ'}:{'é':'è','è':'é','ê':'è','e':'é','à':'a','a':'à','î':'i','ô':'o','ç':'c','c':'ç','œ':'o'};
+ p.forEach(function(ch){var a=alt[ch[0]];if(a&&traps.length<3&&p.indexOf(a+ch.slice(1))<0&&traps.indexOf(a+ch.slice(1))<0)traps.push(a+ch.slice(1))});
+ var extra=mix(AR?['بَ','مِ','نُ','رَ','لْ','فَ','وْ','يَ','جِ']:Array.from('uonrstlipm'));while(traps.length<3&&extra.length){var e=extra.pop();if(p.indexOf(e)<0)traps.push(e)}
+ return {parts:p,traps:traps,words:false}}
+function dictation(){
+ var list=mix(words).slice(0,3).map(function(w){return {t:w[0],w:true}}).concat(mix(sents).slice(0,2).map(function(s){return {t:s,w:false}})),i=0,score=0,miss=false;
+ function step(){
+  if(i>=list.length){var c=screen('🏁 '+score+' / '+list.length);el('div','big',c,score===list.length?'🏆🎉':score>2?'🌟':'💪');if(AR&&PUZ.bonus)PUZ.bonus(file+'-dict',score);beep(660);foot(c);btn(c,L.dict,dictation);return}
+  var it=list[i];miss=false;var c=screen(L.dict);el('div','',c,(i+1)+' / '+list.length+'   ⭐ '+score);
+  btn(c,L.listen,function(){say(it.t,it.w)});
+  btn(c,L.build,function(){var p=pieces(it.t,it.w),target=p.parts.join(p.words?' ':'');
+   PUZ.open({parts:p.parts,traps:p.traps,words:p.words,rtl:AR,title:L.dict,sep:function(a){return a.join(p.words?' ':'')},
+    done:function(v){var ok=v===target;if(ok){if(!miss)score++;beep(880);i++;setTimeout(step,1300)}else{miss=true;beep(180,.3)}return ok}})});
+  btn(c,L.next,function(){i++;step()},'alt');foot(c);setTimeout(function(){say(it.t,it.w)},300)}
+ step()}
+/* ---- 2. challenge ---- */
+function challenge(){
+ var left=60,score=0,deck=[],c=screen(L.chal),head=el('div','',c),word=el('div','big',c),box=el('div','',c),key='rec-'+file;word.dir='ltr';
+ var show=function(){head.textContent='⏱️ '+left+'   ⭐ '+score+'   '+L.rec0+' : '+get(key,0)};
+ function next(){if(!deck.length)deck=mix(words);var q=deck.pop();word.textContent=q[1];box.textContent='';
+  mix([q].concat(mix(words.filter(function(v){return v!==q&&v[0]!==q[0]})).slice(0,3))).forEach(function(o){var b=btn(box,o[0],function(){[].forEach.call(box.children,function(x){x.disabled=true});var ok=o===q;b.className=ok?'ok':'no';b.disabled=false;if(ok){score++;beep(880)}else{left=Math.max(1,left-3);beep(180,.3)}show();setTimeout(function(){if(left>0&&box.isConnected)next()},ok?300:900)},'alt')})}
+ show();next();foot(c);
+ timer=setInterval(function(){left--;if(left<=0){left=0;clearInterval(timer);var r=Math.max(get(key,0),score);put(key,r);word.textContent='🏁 '+score;box.textContent='';if(score&&score>=r)box.textContent='🏆 🎉';btn(box,L.chal,challenge);
+   var me=get('fnick','');if(!AR&&cfg.post&&me&&r&&typeof URL!=='undefined')fetch('https://script.google.com/macros/s/AKfycbxAymHRH3Wa3Gg4BbrRd-VYw7gbzv1WE_LWkskTflwiPS_65_ZmI9c-r7dD_OsiwRkG/exec',{method:'POST',mode:'no-cors',body:JSON.stringify({name:me,page:cfg.post,stars:Math.min(r,60),total:60})}).catch(function(){})}show()},1000)}
+/* ---- 3. read aloud and record ---- */
+function reading(){
+ var i=0,urls={},deck=mix(sents);
+ function step(){var t=deck[i%deck.length],c=screen(L.read),p=el('div','',c,t);p.style.fontSize='25px';var mine;
+  btn(c,L.listen,function(){say(t,false)});
+  var rb=btn(c,L.rec,function(){
+   if(rec&&rec.state==='recording'){rec.stop();return}
+   quiet();if(!navigator.mediaDevices||!window.MediaRecorder){note.textContent=L.nomic;return}
+   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){if(!rb.isConnected){s.getTracks().forEach(function(x){x.stop()});return}var chunks=[];rec=new MediaRecorder(s);rec.ondataavailable=function(e){chunks.push(e.data)};
+    rec.onstop=function(){s.getTracks().forEach(function(x){x.stop()});urls[i]=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));mine.disabled=false;rb.textContent=L.rec;rb.className=''};rec.start();rb.textContent=L.stop;rb.className='no';note.textContent='🔴'}).catch(function(){note.textContent=L.nomic})});
+  mine=btn(c,L.mine,function(){quiet();player=new Audio(urls[i]);player.play();note.textContent='🌟'});mine.disabled=!urls[i];
+  var note=el('div','',c,'');btn(c,L.next,function(){i++;step()},'alt');foot(c)}
+ step()}
+/* ---- 4. certificate ---- */
+function certificate(){
+ var stars,open,need;
+ if(AR){stars=PUZ.stars?PUZ.stars():0;var tabs=pg.filter(function(p){return total(p)>0}).length,done=PUZ.cups?PUZ.cups():0;open=done>=tabs;need='🔒 أَنْهِ كُلَّ أَقْسَامِ القِصَّةِ لِتَفْتَحَ الشَّهَادَةَ: 🏆 '+done+' / '+tabs}
+ else{var all=get('fstars',{});stars=Object.keys(all).filter(function(k){return cfg.ids.test(k)}).reduce(function(a,k){return a+(+all[k]||0)},0);open=stars>=50;need='🔒 Gagne 50 étoiles dans ce document pour ouvrir le certificat : ⭐ '+stars+' / 50'}
+ var c=screen(L.cert);if(!open){el('div','',c,need);foot(c);return}
+ var inp=el('input','',c);inp.placeholder=L.name;inp.maxLength=30;inp.value=get(AR?'nick':'fnick','')||'';
+ btn(c,L.make,function(){var name=inp.value.trim();if(!name){inp.focus();return}draw(name)});var out=el('div','',c);foot(c);
+ function draw(name){out.textContent='';var k=el('canvas','',out);k.width=1400;k.height=990;var x=k.getContext('2d');x.textAlign='center';x.direction=AR?'rtl':'ltr';
+  x.fillStyle='#fff8e1';x.fillRect(0,0,1400,990);x.strokeStyle='#ffb300';x.lineWidth=28;x.strokeRect(30,30,1340,930);x.strokeStyle='#3b1d6e';x.lineWidth=6;x.strokeRect(64,64,1272,862);
+  var t=function(s,y,size,col){do{x.font='bold '+size+'px Amiri, Georgia, serif';size-=4}while(x.measureText(s).width>1180&&size>20);x.fillStyle=col||'#3b1d6e';x.fillText(s,700,y)};
+  var title=AR?(document.querySelector('h1')||{}).textContent||document.title:cfg.title;
+  t('🏆',200,120);t(AR?'شَهَادَةُ تَقْدِيرٍ':'Certificat de réussite',320,86,'#c2185b');t(AR?'نَشْهَدُ أَنَّ':'Ce certificat est remis à',420,42);t(name,535,92,'#0b6b3a');
+  t(AR?'أَتَمَّ (أَتَمَّتْ) بِنَجَاحٍ':'pour avoir réussi avec succès',630,42);t(title.replace(/🔊/g,'').trim(),710,56);t('⭐ '+stars+(AR?' نَجْمَةً':' étoiles'),800,52,'#e65100');t(new Date().toLocaleDateString(AR?'ar-u-nu-latn':'fr-CA',{year:'numeric',month:'long',day:'numeric'}),880,34);
+  var a=el('a','',out);a.href=k.toDataURL('image/png');a.download=(AR?'shahada':'certificat')+'.png';var b=el('button','',a,L.dl);b.type='button'}
+}
 })();
 </script>
