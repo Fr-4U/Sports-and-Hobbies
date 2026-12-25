@@ -704,20 +704,21 @@ function irab(){if(!SP)return;
  var cur=mix(SP.s.filter(function(x){return !x[0]})),list=half(SP.s,4);if(!SP.s.some(function(x){return x[0]>0}))list=cur.slice(0,4);
  var total=list.reduce(function(a,x){return a+x[1].length},0),score=0,streak=0,n=0,k='irab-'+file;
  function sentence(){var c=screen(L.irab);
-  if(n>=list.length){var best=Math.max(get(k,0),Math.round(100*score/total));put(k,best);el('div','big',c,(score===total?'🏆 ':score>=total*.7?'🌟 ':'💪 ')+score+' / '+total);el('div','',c,L.rec0+' : '+best+'%');beep(880,.5);btn(c,L.irab,irab);foot(c);return}
-  var item=list[n],t=item[1],i=0,flawless=true;
+  if(n>=list.length){var best=Math.max(get(k,0),Math.round(100*score/total));put(k,best);el('div','big',c,(score===total?'🏆 ':score>=total*.7?'🌟 ':'💪 ')+score+' / '+total);el('div','',c,L.rec0+' : '+best+'%');beep(880,.5);btn(c,L.next,irab,'ok');foot(c);return}
+  var item=list[n],t=item[1],i=0,flawless=true,wait=0,done=false;
   el('div','',c,(n+1)+' / '+list.length+(item[0]?'    🔁 '+L.revis:'    🆕'));var head=el('div','xsen',c),info=el('div','',c),box=el('div','xirab',c);
   var spans=t.map(function(w){var sp=el('span','',head);el('b','',sp,w[0]);el('small','',sp,'');return sp});
-  function word(){if(!c.isConnected)return;
+  function word(){if(!c.isConnected)return;done=false;
    info.textContent='⭐ '+score+(streak>1?'    🔥 '+streak:'')+'    '+L.pick+' «'+t[i][0].replace(/[؟.]/g,'')+'»';box.textContent='';
    spans.forEach(function(x,j){x.classList.toggle('now',j===i)});
    var code=t[i][1],right=SP.L[code];
    mix([right].concat(near(code).slice(0,5).map(function(x){return SP.L[x]}))).forEach(function(o){var b=btn(box,o,function(){
      [].forEach.call(box.children,function(x){x.disabled=true;if(x.textContent===right)x.classList.add('ok')});
-     var good=o===right;if(good){score++;streak++;beep(880,.12)}else{streak=0;flawless=false;b.classList.add('no');beep(180,.3)}
+     done=true;var good=o===right;if(good){score++;streak++;beep(880,.12)}else{streak=0;flawless=false;b.classList.add('no');beep(180,.3)}
      spans[i].lastChild.textContent=right;spans[i].classList.add(good?'good':'bad');spans[i].classList.remove('now');
-     setTimeout(function(){if(!c.isConnected)return;i++;if(i<t.length)word();else{box.textContent='';info.textContent=flawless?'🎉 '+L.perfect:'';if(flawless)[523,659,784].forEach(function(f,z){setTimeout(function(){beep(f)},z*110)});btn(box,L.next,function(){n++;sentence()},'ok')}},good?900:2600)})})}
-  word();foot(c)}
+     wait=setTimeout(function(){if(!c.isConnected)return;i++;if(i<t.length)word();else{box.textContent='';info.textContent=flawless?'🎉 '+L.perfect:'';if(flawless)[523,659,784].forEach(function(f,z){setTimeout(function(){beep(f)},z*110)})}},good?900:2600)})})}
+  function go(){clearTimeout(wait);if(i<t.length&&!done)flawless=false;if(i<t.length-1){i++;word()}else{n++;sentence()}}
+  word();btn(c,L.next,go,'ok');btn(c,L.close,shut,'alt')}
  sentence()}
 /* ---- live class game (shared through the Google script) ---- */
 function api(p){var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');return fetch(LIVE+'?'+q+'&_='+Date.now()).then(function(x){return x.json()})}
