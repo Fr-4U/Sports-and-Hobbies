@@ -457,14 +457,18 @@ function memory(){
    if(open_.length<2)return;tries++;var x=open_[0],y=open_[1];if(x.card.k===y.card.k){x.b.className=y.b.className='ok';open_=[];found++;beep(880);if(found===set.length){el('div','big',c,'🏆🎉')}show()}else{show();setTimeout(function(){x.b.textContent=y.b.textContent='❓';x.b.className=y.b.className='';open_=[]},1100)}})});
  btn(c,L.mem,memory);foot(c)}
 /* ---- 8. review corner ---- */
+var RQ=null;
 function review(){
- var l=get(RK,[]),c=screen(L.rev);if(!l.length){el('div','',c,L.empty);foot(c);return}
+ var saved=get(RK,[]);
+ if(!RQ){RQ=saved.slice();mix(words).forEach(function(w){if(RQ.length<8&&!RQ.some(function(x){return x.t===w[0]}))RQ.push({t:w[0],w:true,m:w[1]})})}
+ else saved.forEach(function(s){if(!RQ.some(function(x){return x.t===s.t}))RQ.push(s)});
+ var l=RQ,c=screen(L.rev);if(!l.length){el('div','',c,L.empty);foot(c);RQ=null;return}
  var it=l[0],miss=false;el('div','',c,'📌 '+l.length);if(it.m)el('div','',c,it.m).style.fontSize='1.25em';
  btn(c,L.listen,function(){say(it.t,it.w)});
  btn(c,L.build,function(){var p=pieces(it.t,it.w),target=p.parts.join(p.words?' ':'');
   PUZ.open({parts:p.parts,traps:p.traps,words:p.words,rtl:AR,title:L.rev,sep:function(a){return a.join(p.words?' ':'')},
-   done:function(v){var ok=v===target;if(ok){beep(880);var m=get(RK,[]).filter(function(x){return x.t!==it.t});if(miss)m.push(it);put(RK,m);setTimeout(function(){if(c.isConnected)review()},1300)}else{miss=true;beep(180,.3)}return ok}})});
- if(l.length>1)btn(c,L.next,function(){var m=get(RK,[]);m.push(m.shift());put(RK,m);review()},'alt');foot(c);setTimeout(function(){if(c.isConnected)say(it.t,it.w)},300)}
+   done:function(v){var ok=v===target;if(ok){beep(880);var m=get(RK,[]).filter(function(x){return x.t!==it.t});if(miss)m.push(it);put(RK,m);RQ=RQ.filter(function(x){return x.t!==it.t});if(miss)RQ.push(it);setTimeout(function(){if(c.isConnected)review()},1300)}else{miss=true;beep(180,.3)}return ok}})});
+ if(l.length>1)btn(c,L.next,function(){RQ.push(RQ.shift());review()},'alt');foot(c);setTimeout(function(){if(c.isConnected)say(it.t,it.w)},300)}
 
 /* ---- vocabulary flash cards ---- */
 function flash(){
