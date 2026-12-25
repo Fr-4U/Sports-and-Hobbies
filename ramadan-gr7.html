@@ -963,4 +963,44 @@ function start(){
 if(document.readyState==='complete')setTimeout(start,100);else addEventListener('load',function(){setTimeout(start,100)});
 })();
 </script>
+<script id="envoi">
+(function(){
+var URL_='https://script.google.com/macros/s/AKfycbx5nGwjS-YhDmXObyd4D3QtCw8AdSs7Lhu7xm8_n1xUM4uCLSMpBDAl-6_VtTab6qXO/exec';
+var F=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
+var BOOK={'index':'Sports 7','sports-gr8':'Sports 8','ramadan-gr7':'Ramadan 7','omra-gr8':'Omra 8'}[F];
+if(!BOOK)return;
+var SEL='textarea,input[type=text],input:not([type])';
+function start(){
+ var st=document.createElement('style');
+ st.textContent='.envoi{text-align:center;margin:8px auto;font:600 15px system-ui,sans-serif}.envoi button{font:700 16px system-ui,sans-serif;padding:12px 20px;border:0;border-radius:99px;background:#15803d;color:#fff;cursor:pointer;box-shadow:0 2px 8px #0003}.envoi button:disabled{opacity:.6}.envoi div{margin-top:4px;color:#111;background:#fff;display:inline-block;padding:2px 10px;border-radius:8px}.envoi div:empty{display:none}';
+ document.head.appendChild(st);
+ var pages=[].slice.call(document.querySelectorAll(F==='ramadan-gr7'?'.pg':'section.p,div.p'));
+ pages.forEach(function(p,i){
+  if(!p.querySelector(SEL))return;
+  var num=F==='omra-gr8'?(+p.id.slice(1))-2:F==='sports-gr8'?+p.id.slice(1):F==='index'?i-1:i+1;
+  var box=document.createElement('div');box.className='envoi';
+  var b=document.createElement('button');b.type='button';b.textContent='📤 Envoyer mes réponses de cette page';
+  var msg=document.createElement('div');box.appendChild(b);box.appendChild(document.createElement('br'));box.appendChild(msg);
+  b.onclick=function(){
+   var name='';try{name=JSON.parse(localStorage.getItem('fnick'))||''}catch(e){}
+   if(!name){msg.textContent='Écris d’abord ton prénom.';return}
+   var list=[];
+   [].slice.call(p.querySelectorAll(SEL)).forEach(function(f,k){
+    var v=f.value.trim();if(!v)return;
+    var q=f.previousElementSibling;
+    if(F==='ramadan-gr7'&&q&&q.tagName==='P')v=q.textContent.trim().slice(0,200)+' → '+v;
+    list.push([String(k+1),v]);
+   });
+   if(!list.length){msg.textContent='Écris tes réponses d’abord.';return}
+   b.disabled=true;msg.textContent='Envoi…';
+   fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:name,book:BOOK,page:String(num),answers:list.slice(0,80)})})
+    .then(function(){msg.textContent='✅ Réponses envoyées !'},function(){msg.textContent='❌ Pas envoyé. Vérifie Internet et réessaie.'})
+    .then(function(){b.disabled=false});
+  };
+  p.parentNode.insertBefore(box,p.nextSibling);
+ });
+}
+if(document.readyState==='complete')setTimeout(start,200);else addEventListener('load',function(){setTimeout(start,200)});
+})();
+</script>
 </body></html>
