@@ -75,8 +75,12 @@ const ask=()=>{box.textContent='';
 ask();show3();sendAll().then(show3);
 /* ---------- rewards ---------- */
 const popup=fill_=>{document.querySelectorAll('.win').forEach(x=>x.remove());const w=el('div','win',document.body),c=el('div','card',w);fill_(c);el('button','',c,'Continuer ▶').onclick=()=>w.remove()};
-const reward=(prize,n,m)=>{confetti();if(!muted)[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.13,.3,.24,'triangle'));
- popup(c=>{el('div','',c,n===m?'👑 PARFAIT ! Tout juste du premier coup !':'🎉 Bravo, page terminée !');el('div','prize',c,prize);el('div','',c,'Tu gagnes ce trophée !');el('div','',c,'⭐ '+n+' / '+m)})};
+const applause=()=>{try{const a=audio(),sr=a.sampleRate,len=sr*3.6|0,buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0);
+ for(let k=0;k<420;k++){const t=Math.random()*3.3,env=Math.min(1,t/.35)*Math.min(1,(3.4-t)/1.3),n=sr*.022|0,at=t*sr|0,amp=(.25+Math.random()*.75)*env;for(let i=0;i<n&&at+i<len;i++)d[at+i]+=(Math.random()*2-1)*amp*Math.exp(-i/(sr*.004))}
+ let top=0;for(let i=0;i<len;i++)top=Math.max(top,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]/=top||1;
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='bandpass';f.frequency.value=1500;f.Q.value=.6;g.gain.value=1.1;s.connect(f);f.connect(g);g.connect(a.destination);s.start()}catch(e){}};
+const reward=(prize,n,m)=>{confetti();if(!muted)applause();if(!muted)[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.13,.3,.24,'triangle'));
+ popup(c=>{el('div','',c,n===m?'👑 PARFAIT ! Tout juste du premier coup !':'🎉 Bravo, page terminée !');el('div','prize',c,prize);el('div','prize',c,'👏👏👏');el('div','',c,'Tu gagnes ce trophée !');el('div','',c,'⭐ '+n+' / '+m)})};
 const collection=()=>popup(c=>{el('div','',c,'🎒 Ma collection');el('div','',c,'⭐ '+total+' étoiles · 🏆 '+earned.length+' / '+pages.length+' trophées');const g=el('div','shelf',c);pages.forEach((id,i)=>el('span',earned.includes(id)?'':'no',g,PRIZE[i%PRIZE.length]))});
 const coll=el('button','coll',hud,'🎒');coll.setAttribute('aria-label','Ma collection');coll.onclick=big.onclick=collection;
 /* ---------- exercises ---------- */
