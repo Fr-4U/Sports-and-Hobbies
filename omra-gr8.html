@@ -767,22 +767,7 @@ var liveCode=/[?&]live=(\d{4})/.exec(location.search);if(liveCode&&LIVE.indexOf(
 </script><script id="wcoljs">(function(){/* show the colour buttons while the words of the exercise are on screen */
 var seen=new Map();var io=new IntersectionObserver(function(es){es.forEach(function(e){seen.set(e.target,e.isIntersecting)});
  document.querySelectorAll('.pal').forEach(function(p){var sec=p.parentNode;p.classList.toggle('show',[].some.call(sec.querySelectorAll('.w'),function(w){return seen.get(w)}))})});
-document.querySelectorAll('.w').forEach(function(w){io.observe(w)})})();</script><script id="redo">
-(function(){
-/* Do a page again: forget its saved answers and its progress */
-var css=document.createElement('style');css.textContent='.redo{display:block;margin:10px auto 16px;border:3px solid #ffd600;border-radius:30px;background:#3b1d6e;color:#fff;font:900 18px system-ui;padding:11px 22px;cursor:pointer}';document.head.appendChild(css);
-var read=function(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
-document.querySelectorAll('section.p').forEach(function(p){
-  if(!p.querySelector('.t,.c,.w,.x'))return;var n=p.dataset.n,b=document.createElement('button'),armed;b.type='button';b.className='redo';b.textContent='🔄 Recommencer cette page';
-  b.onclick=function(){if(!armed){armed=1;b.textContent='Effacer mes réponses ? Touche encore ✔';setTimeout(function(){armed=0;b.textContent='🔄 Recommencer cette page'},5000);return}
-    try{var v=read('omra-v'),g=read('fprog');Object.keys(v).forEach(function(k){if(k.indexOf(n+':')===0)delete v[k]});delete g['ram-'+(100+ +n)];
-      localStorage.setItem('omra-v',JSON.stringify(v));localStorage.setItem('fprog',JSON.stringify(g));sessionStorage.setItem('redo',p.id)}catch(e){}
-    location.reload()};
-  p.appendChild(b)});
-var back=null;try{back=sessionStorage.getItem('redo');sessionStorage.removeItem('redo')}catch(e){}
-if(back)setTimeout(function(){var s=document.getElementById(back);if(s)s.scrollIntoView()},500)})();
-</script>
-<script id="nom">
+document.querySelectorAll('.w').forEach(function(w){io.observe(w)})})();</script><script id="nom">
 (function(){
 /* The student writes a name first; each name keeps its own work */
 var K=['omra-v','fprog','fstars','ar-rewards'],ls=localStorage;
@@ -798,5 +783,21 @@ function ask(){if(document.getElementById('nomask'))return;var o=document.create
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ps button');if(b&&b.textContent==='Changer de nom'){e.preventDefault();e.stopImmediatePropagation();ask()}},true);
 var ok=false;try{ok=sessionStorage.getItem('nom-ok')==='1'}catch(e){}
 if(!ok||!name())ask()})();
+</script>
+<script id="redo">
+(function(){
+/* Do a page again: forget its saved answers and its progress */
+var css=document.createElement('style');css.textContent='.redo{display:block;margin:10px auto 16px;border:3px solid #ffd600;border-radius:30px;background:#3b1d6e;color:#fff;font:900 18px system-ui;padding:11px 22px;cursor:pointer}';document.head.appendChild(css);
+var read=function(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
+document.querySelectorAll('section.p').forEach(function(p){
+  if(!p.querySelector('.t,.c,.w,.x'))return;var n=p.dataset.n,b=document.createElement('button'),armed;b.type='button';b.className='redo';b.textContent='🔄 Recommencer cette page';
+  b.onclick=function(){if(!armed){armed=1;b.textContent='Effacer mes réponses ? Touche encore ✔';setTimeout(function(){armed=0;b.textContent='🔄 Recommencer cette page'},5000);return}
+    try{var v=read('omra-v'),g=read('fprog');Object.keys(v).forEach(function(k){if(k.indexOf(n+':')===0)delete v[k]});delete g['ram-'+(100+ +n)];
+      localStorage.setItem('omra-v',JSON.stringify(v));localStorage.setItem('fprog',JSON.stringify(g));sessionStorage.setItem('redo',p.id)}catch(e){}
+    location.reload()};
+  p.appendChild(b);
+  var pal=p.querySelector('.pal');if(pal){var c=document.createElement('button');c.type='button';c.textContent='🔄 Recommencer';c.style.cssText='background:#fff;color:#3b1d6e';c.onclick=function(){var was=armed;b.click();c.textContent=was?'…':'Effacer ? Touche encore ✔';if(!was)setTimeout(function(){c.textContent='🔄 Recommencer'},5000)};pal.appendChild(c);p.style.paddingBottom='170px'}});
+var back=null;try{back=sessionStorage.getItem('redo');sessionStorage.removeItem('redo')}catch(e){}
+if(back)setTimeout(function(){var s=document.getElementById(back);if(s)s.scrollIntoView()},500)})();
 </script>
 </body></html>
