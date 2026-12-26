@@ -903,23 +903,6 @@ if(FL){var pages=[].slice.call(document.querySelectorAll('.p,.pg')).filter(funct
 var liveCode=/[?&]live=(\d{4})/.exec(location.search);if(liveCode&&LIVE.indexOf('http')===0)setTimeout(function(){joinForm(liveCode[1])},700);
 })();
 </script>
-<script id="nom">
-(function(){
-/* The student writes a name first; each name keeps its own work */
-var K=['omra-v','fprog','fstars','ar-rewards'],ls=localStorage;
-var name=function(){try{return JSON.parse(ls.getItem('fnick'))||''}catch(e){return ''}};
-function choose(n){var old=name();try{
-  if(old&&old.toLowerCase()!==n.toLowerCase()){var keep={};K.forEach(function(k){keep[k]=ls.getItem(k)});ls.setItem('eleve:'+old.toLowerCase(),JSON.stringify(keep));
-    var mine={};try{mine=JSON.parse(ls.getItem('eleve:'+n.toLowerCase()))||{}}catch(e){}K.forEach(function(k){if(mine[k]!=null)ls.setItem(k,mine[k]);else ls.removeItem(k)})}
-  ls.setItem('fnick',JSON.stringify(n));sessionStorage.setItem('nom-ok','1')}catch(e){}
-  location.reload()}
-function ask(){if(document.getElementById('nomask'))return;var o=document.createElement('div');o.id='nomask';o.style.cssText='position:fixed;inset:0;z-index:100010;background:#1d0f3de8;display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML='<form style="background:#fff8e1;border:6px solid #ffb300;border-radius:26px;padding:22px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;font:800 22px/1.5 system-ui;color:#3b1d6e">✏️ Écris ton prénom<input maxlength="20" autocomplete="off" aria-label="prénom" style="display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:12px;font:800 22px system-ui;text-align:center;border:3px solid #3b1d6e;border-radius:14px"><button style="width:100%;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:900 22px system-ui;padding:13px;cursor:pointer">Commencer ▶</button></form>';
-  var f=o.firstChild,i=f.querySelector('input');i.value=name();f.onsubmit=function(e){e.preventDefault();var n=i.value.trim().replace(/\s+/g,' ');if(n)choose(n);else i.focus()};document.body.appendChild(o);i.focus();i.select()}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ps button');if(b&&b.textContent==='Changer de nom'){e.preventDefault();e.stopImmediatePropagation();ask()}},true);
-var ok=false;try{ok=sessionStorage.getItem('nom-ok')==='1'}catch(e){}
-if(!ok||!name())ask()})();
-</script>
 
 <script id="clavier">
 (function(){
@@ -1177,5 +1160,113 @@ function start(){
  walk(document.body);
 }
 if(document.body&&document.readyState!=='loading')start();else addEventListener('DOMContentLoaded',start);
+})();
+</script>
+
+<script id="nom">
+(function(){
+/* The student writes a name first; each name keeps its own work */
+var K=['paris-v','mtl-v','defi-v','omra-v','fprog','fstars','ar-rewards'],ls=localStorage;
+var name=function(){try{return JSON.parse(ls.getItem('fnick'))||''}catch(e){return ''}};
+function choose(n){var old=name();try{
+  if(old&&old.toLowerCase()!==n.toLowerCase()){var keep={};K.forEach(function(k){keep[k]=ls.getItem(k)});ls.setItem('eleve:'+old.toLowerCase(),JSON.stringify(keep));
+    var mine={};try{mine=JSON.parse(ls.getItem('eleve:'+n.toLowerCase()))||{}}catch(e){}K.forEach(function(k){if(mine[k]!=null)ls.setItem(k,mine[k]);else ls.removeItem(k)})}
+  ls.setItem('fnick',JSON.stringify(n));sessionStorage.setItem('nom-ok','1')}catch(e){}
+  location.reload()}
+function ask(){if(document.getElementById('nomask'))return;var o=document.createElement('div');o.id='nomask';o.style.cssText='position:fixed;inset:0;z-index:100010;background:#1d0f3de8;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<form style="background:#fff8e1;border:6px solid #ffb300;border-radius:26px;padding:22px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;font:800 22px/1.5 system-ui;color:#3b1d6e">✏️ Écris ton prénom<input maxlength="20" autocomplete="off" aria-label="prénom" style="display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:12px;font:800 22px system-ui;text-align:center;border:3px solid #3b1d6e;border-radius:14px"><button style="width:100%;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:900 22px system-ui;padding:13px;cursor:pointer">Commencer ▶</button></form>';
+  var f=o.firstChild,i=f.querySelector('input');i.value=name();f.onsubmit=function(e){e.preventDefault();var n=i.value.trim().replace(/\s+/g,' ');if(n)choose(n);else i.focus()};document.body.appendChild(o);i.focus();i.select()}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ps button');if(b&&b.textContent==='Changer de nom'){e.preventDefault();e.stopImmediatePropagation();ask()}},true);
+var ok=false;try{ok=sessionStorage.getItem('nom-ok')==='1'}catch(e){}
+if(!ok||!name())ask()})();
+</script>
+
+
+<script id="defi">
+/* Révision en spirale + Défi : after each lesson, harder exercises that bring back the earlier lessons */
+(function(){
+var F=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
+var CFG={'index':['u1-d',0,'Sports 7'],'sports-gr8':['g8-d',0,'Sports 8'],'ramadan-gr7':['ram-',50,'Ramadan 7'],'omra-gr8':['ram-',150,'Omra 8'],'paris-gr7':['ram-',92,'Paris 7']}[F];
+var D=window.FRL;if(!CFG||!D)return;
+var URL_='https://script.google.com/macros/s/AKfycbx5nGwjS-YhDmXObyd4D3QtCw8AdSs7Lhu7xm8_n1xUM4uCLSMpBDAl-6_VtTab6qXO/exec';
+function el(t,c,p,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(p)p.appendChild(e);return e}
+function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+var saved=ls('defi-v',{});function keep(k,v){saved[k]=v;try{localStorage.setItem('defi-v',JSON.stringify(saved))}catch(e){}}
+function rng(s){return function(){s=(s*9301+49297)%233280;return s/233280}}
+function mix(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function low(v){return v.toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:«»…"-]/g,' ').replace(/\s+/g,' ').trim()}
+function flat(v){return v.replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+var ART=/^(le |la |les |un |une |des |l’|l')/i;
+var st=el('style','',document.head);
+st.textContent='.dfx{box-sizing:border-box;width:calc(100% - 16px);max-width:900px;margin:18px auto;background:#fff;color:#10203f;border:5px solid #6a1b9a;border-radius:22px;padding:14px;font:600 17px/1.45 system-ui,sans-serif;text-align:left;direction:ltr}'
++'.dfx h2{margin:0 0 4px;background:linear-gradient(90deg,#c8102e,#6a1b9a);color:#fff;border-radius:14px;padding:10px 16px;font-size:24px;text-align:left}.dfx .sub{margin:0 0 6px;color:#6a1b9a;font-size:15px}'
++'.dfx h3{margin:14px 0 6px;font-size:19px;color:#fff;background:var(--c);display:inline-block;border-radius:10px;padding:3px 14px}.dfx .it{margin:10px 0}.dfx .hint{color:#5b6478;font-size:14px}'
++'.dfx input,.dfx textarea,.dfx select{box-sizing:border-box;font:600 17px system-ui,sans-serif;color:#10203f;background:#fbfdff;border:2px solid #9fb3d1;border-radius:10px;padding:8px 10px;max-width:100%}'
++'.dfx input,.dfx textarea{display:block;width:100%;margin-top:4px}.dfx textarea{min-height:90px}.dfx .ok{border-color:#15803d;background:#dcfce7}.dfx .no{border-color:#dc2626;background:#fee2e2}.dfx .alm{border-color:#d97706;background:#fef3c7}'
++'.dfx .fin{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}.dfx .fin button{font:700 16px system-ui,sans-serif;border:0;border-radius:99px;padding:12px 18px;color:#fff;background:#15803d;cursor:pointer}.dfx .fin button+button{background:#6a1b9a}.dfx .msg{text-align:center}'
++'.dfx .e{display:none}html.en .dfx .e{display:block;font-size:14px;color:#1d4ed8}';
+var all=[].slice.call(document.querySelectorAll('.p,.pg')).filter(function(e){return !e.parentElement.closest('.p,.pg')});
+function at(x){return typeof x.at==='string'?document.getElementById(x.at):all[x.at]}
+/* take n items: about two thirds from this lesson, the rest from earlier ones */
+function take(i,prop,n,r){
+ var now=mix(D[i][prop],r),old=[];for(var j=0;j<i;j++)old=old.concat(D[j][prop]);old=mix(old,r);
+ var k=i?Math.min(old.length,Math.round(n*(prop==='s'?.34:.5))):0;
+ return mix(now.slice(0,n-k).concat(old.slice(0,k)),r);
+}
+D.forEach(function(x,i){
+ var r=rng(1000+i*97+F.length*13),id=CFG[0]+(CFG[1]+i+1),last=i===D.length-1;
+ var sec=el('section','dfx');sec.id='defi'+(i+1);
+ el('h2','',sec,(last?'🏆 Le grand défi':'🔁 Défi '+(i+1))+' : révision en spirale');
+ el('p','sub',sec,i?'On revoit les leçons 1 à '+(i+1)+'. Aucune banque de mots !':'Leçon 1. Aucune banque de mots !');
+ var n=0,fields=[],G=null,parts=[];
+ function game(){return G||(G=window.GAME&&window.GAME.page(id,sec))}
+ function head(c,fr,en){var h=el('h3','',sec,fr);h.style.setProperty('--c',c);el('div','e',sec,en)}
+ function add(f,ev,check){var k=F+':'+(i+1)+':'+fields.length;fields.push(f);
+  if(saved[k]){f.value=saved[k];check(f)}
+  parts.push([k,f,ev,check])}
+ head('#c8102e','A. Écris le mot en français','Write the word in French.');
+ take(i,'w',6,r).forEach(function(w){
+  var fr=w[0],en=w[1],bare=fr.replace(ART,''),a=(fr.match(ART)||[''])[0];
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+en+'  ');el('span','hint',d,'('+a+bare.charAt(0)+'…)');
+  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('autocapitalize','off');f.setAttribute('aria-label',en);
+  var ok=[];fr.split(' / ').forEach(function(v){ok.push(low(v),low(v.replace(ART,'')))});
+  add(f,'change',function(f){var t=low(f.value);var g=!t?'':ok.indexOf(t)>=0?'ok':ok.map(flat).indexOf(flat(t))>=0?'alm':'no';f.className=g;f.title=g==='alm'?'Presque ! Vérifie les accents.':'';return g==='ok'?true:g==='no'?false:null});
+ });
+ head('#0b4f9c','B. Choisis la bonne réponse','Choose the right answer.');
+ take(i,'g',6,r).forEach(function(q){
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q[1]+' ');var f=el('select','',d);f.setAttribute('aria-label',q[1]);
+  el('option','',f,'▾').value='';mix(q[2],r).forEach(function(o){el('option','',f,o)});
+  add(f,'change',function(f){if(!f.value){f.className='';return null}var g=f.value===q[3];f.className=g?'ok':'no';return g});
+ });
+ head('#14713d','C. Remets la phrase en ordre','Put the sentence in order and write it.');
+ take(i,'s',3,r).forEach(function(s){
+  var end=(s.match(/\s*[.!?]$/)||[''])[0].trim(),words=s.replace(/\s*[.!?]$/,'').split(/\s+/),m=words;
+  for(var k=0;k<9&&m.join(' ')===words.join(' ');k++)m=mix(words,r);
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+m.join(' / ')+(end?'   ('+end+')':''));
+  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('aria-label','Phrase '+n);
+  var ok=low(s);
+  add(f,'change',function(f){var t=low(f.value);var g=!t?'':t===ok?'ok':flat(t)===flat(ok)?'alm':'no';f.className=g;return g==='ok'?true:g==='no'?false:null});
+ });
+ head('#6a1b9a','★ Défi élite : réponds avec une phrase complète','Elite challenge: answer in full sentences (8 words or more).');
+ var qs=[mix(D[i].q,r)[0]];if(i)qs.push(mix(D[Math.floor(r()*i)].q,r)[0]);
+ qs.forEach(function(q){
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q);el('span','hint',d,' (au moins 8 mots)');var f=el('textarea','',d);f.setAttribute('aria-label',q);
+  add(f,'change',function(f){var c=low(f.value).split(' ').filter(function(w){return /[a-zà-ÿœ]/.test(w)}).length;var g=c>=8;f.className=g?'ok':'';return g?true:null});
+ });
+ var fin=el('div','fin',sec),send=el('button','',fin,'📤 Envoyer mes réponses'),again=el('button','',fin,'🔄 Recommencer'),msg=el('div','msg',sec);send.type=again.type='button';
+ again.onclick=function(){parts.forEach(function(p){p[1].value='';p[1].className='';keep(p[0],'')});msg.textContent=''};
+ send.onclick=function(){
+  var name=ls('fnick','');if(!name){msg.textContent='Écris d’abord ton prénom.';return}
+  var list=[];fields.forEach(function(f,k){if(f.value.trim())list.push([String(k+1),f.value.trim()])});
+  if(!list.length){msg.textContent='Écris tes réponses d’abord.';return}
+  send.disabled=true;msg.textContent='Envoi…';
+  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:name,book:CFG[2],page:'Défi '+(i+1),answers:list})})
+  .then(function(){msg.textContent='✅ Réponses envoyées !'},function(){msg.textContent='❌ Pas envoyé. Vérifie Internet et réessaie.'}).then(function(){send.disabled=false});
+ };
+ var next=!last&&at(D[i+1]);
+ if(next){var b=next.previousElementSibling;while(b&&!b.classList.contains('xlb')&&b.classList.contains('enbox'))b=b.previousElementSibling;var ref=b&&b.classList.contains('xlb')?b:next;ref.parentNode.insertBefore(sec,ref)}
+ else{var end=all[all.length-1],after=end.nextSibling;while(after&&after.classList&&after.classList.contains('envoi'))after=after.nextSibling;end.parentNode.insertBefore(sec,after)}
+ parts.forEach(function(p){var g=game();if(g)g.add(p[0],[p[1]],[p[2]],function(){keep(p[0],p[1].value);return p[3](p[1])});else p[1].addEventListener(p[2],function(){keep(p[0],p[1].value);p[3](p[1])})});
+});
 })();
 </script>
