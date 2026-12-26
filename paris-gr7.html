@@ -440,8 +440,125 @@ function start(){
 if(document.body&&document.readyState!=='loading')start();else addEventListener('DOMContentLoaded',start);
 })();
 </script>
+<script id="nom">
+(function(){
+/* The student writes a name first; each name keeps its own work */
+var K=['paris-v','mtl-v','defi-v','omra-v','fprog','fstars','ar-rewards'],ls=localStorage;
+var name=function(){try{return JSON.parse(ls.getItem('fnick'))||''}catch(e){return ''}};
+function choose(n){var old=name();try{
+  if(old&&old.toLowerCase()!==n.toLowerCase()){var keep={};K.forEach(function(k){keep[k]=ls.getItem(k)});ls.setItem('eleve:'+old.toLowerCase(),JSON.stringify(keep));
+    var mine={};try{mine=JSON.parse(ls.getItem('eleve:'+n.toLowerCase()))||{}}catch(e){}K.forEach(function(k){if(mine[k]!=null)ls.setItem(k,mine[k]);else ls.removeItem(k)})}
+  ls.setItem('fnick',JSON.stringify(n));sessionStorage.setItem('nom-ok','1')}catch(e){}
+  location.reload()}
+function ask(){if(document.getElementById('nomask'))return;var o=document.createElement('div');o.id='nomask';o.style.cssText='position:fixed;inset:0;z-index:100010;background:#1d0f3de8;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<form style="background:#fff8e1;border:6px solid #ffb300;border-radius:26px;padding:22px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;font:800 22px/1.5 system-ui;color:#3b1d6e">✏️ Écris ton prénom<input maxlength="20" autocomplete="off" aria-label="prénom" style="display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:12px;font:800 22px system-ui;text-align:center;border:3px solid #3b1d6e;border-radius:14px"><button style="width:100%;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:900 22px system-ui;padding:13px;cursor:pointer">Commencer ▶</button></form>';
+  var f=o.firstChild,i=f.querySelector('input');i.value=name();f.onsubmit=function(e){e.preventDefault();var n=i.value.trim().replace(/\s+/g,' ');if(n)choose(n);else i.focus()};document.body.appendChild(o);i.focus();i.select()}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ps button');if(b&&b.textContent==='Changer de nom'){e.preventDefault();e.stopImmediatePropagation();ask()}},true);
+var ok=false;try{ok=sessionStorage.getItem('nom-ok')==='1'}catch(e){}
+if(!ok||!name())ask()})();
+</script>
+<script id="defi">
+/* Révision en spirale + Défi : after each lesson, harder exercises that bring back the earlier lessons */
+(function(){
+var F=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
+var CFG={'index':['u1-d',0,'Sports 7'],'sports-gr8':['g8-d',0,'Sports 8'],'ramadan-gr7':['ram-',50,'Ramadan 7'],'omra-gr8':['ram-',150,'Omra 8'],'paris-gr7':['ram-',92,'Paris 7']}[F];
+var D=window.FRL;if(!CFG||!D)return;
+var URL_='https://script.google.com/macros/s/AKfycbx5nGwjS-YhDmXObyd4D3QtCw8AdSs7Lhu7xm8_n1xUM4uCLSMpBDAl-6_VtTab6qXO/exec';
+function el(t,c,p,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(p)p.appendChild(e);return e}
+function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+var saved=ls('defi-v',{});function keep(k,v){saved[k]=v;try{localStorage.setItem('defi-v',JSON.stringify(saved))}catch(e){}}
+/* applause + banner when a part of the challenge is all correct */
+var AC;function applause(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var a=AC,sr=a.sampleRate,len=sr*3|0,buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0),i,k,top=0;
+ for(k=0;k<360;k++){var t=Math.random()*2.7,env=Math.min(1,t/.3)*Math.min(1,(2.8-t)/1.1),n=sr*.022|0,at=t*sr|0,amp=(.25+Math.random()*.75)*env;for(i=0;i<n&&at+i<len;i++)d[at+i]+=(Math.random()*2-1)*amp*Math.exp(-i/(sr*.004))}
+ for(i=0;i<len;i++)top=Math.max(top,Math.abs(d[i]));for(i=0;i<len;i++)d[i]/=top||1;
+ var s=a.createBufferSource(),f=a.createBiquadFilter();s.buffer=buf;f.type='bandpass';f.frequency.value=1500;f.Q.value=.6;s.connect(f);f.connect(a.destination);s.start()}catch(e){}}
+function bravo(){applause();var b=el('div','dbravo',document.body,'👏👏👏 Bravo !');b.setAttribute('aria-live','polite');setTimeout(function(){b.remove()},2800)}
+function rng(s){return function(){s=(s*9301+49297)%233280;return s/233280}}
+function mix(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function low(v){return v.toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:«»…"-]/g,' ').replace(/\s+/g,' ').trim()}
+function flat(v){return v.replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+var ART=/^(le |la |les |un |une |des |l’|l')/i;
+var st=el('style','',document.head);
+st.textContent='.dfx{box-sizing:border-box;width:calc(100% - 16px);max-width:900px;margin:18px auto;background:#fff;color:#10203f;border:5px solid #6a1b9a;border-radius:22px;padding:14px;font:600 17px/1.45 system-ui,sans-serif;text-align:left;direction:ltr}'
++'.dfx h2{margin:0 0 4px;background:linear-gradient(90deg,#c8102e,#6a1b9a);color:#fff;border-radius:14px;padding:10px 16px;font-size:24px;text-align:left}.dfx .sub{margin:0 0 6px;color:#6a1b9a;font-size:15px}'
++'.dfx h3{margin:14px 0 6px;font-size:19px;color:#fff;background:var(--c);display:inline-block;border-radius:10px;padding:3px 14px}.dfx .it{margin:10px 0}.dfx .hint{color:#5b6478;font-size:14px}'
++'.dfx input,.dfx textarea,.dfx select{box-sizing:border-box;font:600 17px system-ui,sans-serif;color:#10203f;background:#fbfdff;border:2px solid #9fb3d1;border-radius:10px;padding:8px 10px;max-width:100%}'
++'.dfx input,.dfx textarea{display:block;width:100%;margin-top:4px}.dfx textarea{min-height:90px}.dfx .ok{border-color:#15803d;background:#dcfce7}.dfx .no{border-color:#dc2626;background:#fee2e2}.dfx .alm{border-color:#d97706;background:#fef3c7}'
++'.dfx .fin{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}.dfx .fin button{font:700 16px system-ui,sans-serif;border:0;border-radius:99px;padding:12px 18px;color:#fff;background:#15803d;cursor:pointer}.dfx .fin button+button{background:#6a1b9a}.dfx .msg{text-align:center}'
++'.dbravo{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100000;background:#fffdf9;color:#3b1d6e;border:6px solid #ffb300;border-radius:26px;padding:18px 30px;font:900 32px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 12px 40px #0008}'
++'.dfx .e{display:none}html.en .dfx .e{display:block;font-size:14px;color:#1d4ed8}';
+var all=[].slice.call(document.querySelectorAll('.p,.pg')).filter(function(e){return !e.parentElement.closest('.p,.pg')});
+function at(x){return typeof x.at==='string'?document.getElementById(x.at):all[x.at]}
+/* take n items: about two thirds from this lesson, the rest from earlier ones */
+function take(i,prop,n,r){
+ var now=mix(D[i][prop],r),old=[];for(var j=0;j<i;j++)old=old.concat(D[j][prop]);old=mix(old,r);
+ var k=i?Math.min(old.length,Math.round(n*(prop==='s'?.34:.5))):0;
+ return mix(now.slice(0,n-k).concat(old.slice(0,k)),r);
+}
+var used={};
+D.forEach(function(x,i){
+ var r=rng(1000+i*97+F.length*13),id=CFG[0]+(CFG[1]+i+1),last=i===D.length-1;
+ var sec=el('section','dfx');sec.id='defi'+(i+1);
+ el('h2','',sec,(last?'🏆 Le grand défi':'🔁 Défi '+(i+1))+' : révision en spirale');
+ el('p','sub',sec,i?'On revoit les leçons 1 à '+(i+1)+'. Aucune banque de mots !':'Leçon 1. Aucune banque de mots !');
+ var n=0,fields=[],G=null,parts=[];
+ function game(){return G||(G=window.GAME&&window.GAME.page(id,sec))}
+ var grp=[];function head(c,fr,en){grp.push([]);var h=el('h3','',sec,fr);h.style.setProperty('--c',c);el('div','e',sec,en)}
+ function add(f,ev,check){var k=F+':'+(i+1)+':'+fields.length;fields.push(f);grp[grp.length-1].push(f);
+  if(saved[k]){f.value=saved[k];check(f)}
+  parts.push([k,f,ev,check])}
+ head('#c8102e','A. Écris le mot en français','Write the word in French.');
+ take(i,'w',6,r).forEach(function(w){
+  var fr=w[0],en=w[1],bare=fr.replace(ART,''),a=(fr.match(ART)||[''])[0];
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+en+'  ');el('span','hint',d,'('+a+bare.charAt(0)+'…)');
+  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('autocapitalize','off');f.setAttribute('aria-label',en);
+  var ok=[];fr.split(' / ').forEach(function(v){ok.push(low(v),low(v.replace(ART,'')))});
+  add(f,'change',function(f){var t=low(f.value);var g=!t?'':ok.indexOf(t)>=0?'ok':ok.map(flat).indexOf(flat(t))>=0?'alm':'no';f.className=g;f.title=g==='alm'?'Presque ! Vérifie les accents.':'';return g==='ok'?true:g==='no'?false:null});
+ });
+ head('#0b4f9c','B. Choisis la bonne réponse','Choose the right answer.');
+ take(i,'g',6,r).forEach(function(q){
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q[1]+' ');var f=el('select','',d);f.setAttribute('aria-label',q[1]);
+  el('option','',f,'▾').value='';mix(q[2],r).forEach(function(o){el('option','',f,o)});
+  add(f,'change',function(f){if(!f.value){f.className='';return null}var g=f.value===q[3];f.className=g?'ok':'no';return g});
+ });
+ head('#14713d','C. Remets la phrase en ordre','Put the sentence in order and write it.');
+ take(i,'s',3,r).forEach(function(s){
+  var end=(s.match(/\s*[.!?]$/)||[''])[0].trim(),words=s.replace(/\s*[.!?]$/,'').split(/\s+/),m=words;
+  for(var k=0;k<9&&m.join(' ')===words.join(' ');k++)m=mix(words,r);
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+m.join(' / ')+(end?'   ('+end+')':''));
+  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('aria-label','Phrase '+n);
+  var ok=low(s);
+  add(f,'change',function(f){var t=low(f.value);var g=!t?'':t===ok?'ok':flat(t)===flat(ok)?'alm':'no';f.className=g;return g==='ok'?true:g==='no'?false:null});
+ });
+ head('#6a1b9a','★ Défi élite : réponds avec une phrase complète','Elite challenge: answer in full sentences (8 words or more).');
+ var fresh=function(list){var m=mix(list,r);for(var k=0;k<m.length;k++)if(!used[m[k]]){used[m[k]]=1;return m[k]}return m[0]};
+ var qs=[fresh(D[i].q)];if(i){var old=[];for(var j=0;j<i;j++)old=old.concat(D[j].q);qs.push(fresh(old))}
+ qs.forEach(function(q){
+  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q);el('span','hint',d,' (au moins 8 mots)');var f=el('textarea','',d);f.setAttribute('aria-label',q);
+  add(f,'change',function(f){var c=low(f.value).split(' ').filter(function(w){return /[a-zà-ÿœ]/.test(w)}).length;var g=c>=8;f.className=g?'ok':'';return g?true:null});
+ });
+ var fin=el('div','fin',sec),send=el('button','',fin,'📤 Envoyer mes réponses'),again=el('button','',fin,'🔄 Recommencer'),msg=el('div','msg',sec);send.type=again.type='button';
+ again.onclick=function(){parts.forEach(function(p){p[1].value='';p[1].className='';keep(p[0],'')});msg.textContent=''};
+ send.onclick=function(){
+  var name=ls('fnick','');if(!name){msg.textContent='Écris d’abord ton prénom.';return}
+  var list=[];fields.forEach(function(f,k){if(f.value.trim())list.push([String(k+1),f.value.trim()])});
+  if(!list.length){msg.textContent='Écris tes réponses d’abord.';return}
+  send.disabled=true;msg.textContent='Envoi…';
+  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:name,book:CFG[2],page:'Défi '+(i+1),answers:list})})
+  .then(function(){msg.textContent='✅ Réponses envoyées !'},function(){msg.textContent='❌ Pas envoyé. Vérifie Internet et réessaie.'}).then(function(){send.disabled=false});
+ };
+ var next=!last&&at(D[i+1]);
+ if(next){var b=next.previousElementSibling;while(b&&!b.classList.contains('xlb')&&b.classList.contains('enbox'))b=b.previousElementSibling;var ref=b&&b.classList.contains('xlb')?b:next;ref.parentNode.insertBefore(sec,ref)}
+ else{var end=all[all.length-1],after=end.nextSibling;while(after&&after.classList&&after.classList.contains('envoi'))after=after.nextSibling;end.parentNode.insertBefore(sec,after)}
+ var good=function(f){return f.classList.contains('ok')},clapped=[];
+ function part(f){grp.forEach(function(g,j){if(g.indexOf(f)>=0&&!clapped[j]&&g.every(good)&&!fields.every(good)){clapped[j]=1;bravo()}})}
+ parts.forEach(function(p){var g=game();if(g)g.add(p[0],[p[1]],[p[2]],function(){keep(p[0],p[1].value);var r=p[3](p[1]);part(p[1]);return r});else p[1].addEventListener(p[2],function(){keep(p[0],p[1].value);p[3](p[1]);part(p[1])})});
+});
+})();
+</script>
 <script id="puz">window.SPIRAL={"gr":[[0,"Le présent","Nous ___ à Paris aujourd’hui.",["arrivons","arrivez","arrivent","arrive"],"arrivons"],[0,"Le présent","Tante Aïcha ___ à Paris depuis des années.",["habite","habites","habitent","habitons"],"habite"],[0,"Le présent","Vous ___ le métro.",["prenez","prendez","prenons","prennent"],"prenez"],[0,"Le présent","Ils ___ au restaurant.",["vont","va","allons","allez"],"vont"],[0,"Le futur proche","Demain, nous ___ la tour Eiffel.",["allons visiter","allons visitons","allez visiter","aller visiter"],"allons visiter"],[0,"Le futur proche","Je ___ des photos.",["vais prendre","vais prends","va prendre","prendre vais"],"vais prendre"],[0,"Le futur proche","Choisis le futur proche.",["Ils vont monter au sommet.","Ils montent au sommet.","Ils monteront au sommet.","Ils sont montés au sommet."],"Ils vont monter au sommet."],[0,"Les prépositions de lieu","Je vais ___ musée du Louvre.",["au","à la","à le","aux"],"au"],[0,"Les prépositions de lieu","Il y a des cafés ___ Champs-Élysées.",["aux","au","à les","à la"],"aux"],[0,"Les prépositions de lieu","On se promène le long ___ Seine.",["de la","du","de","des"],"de la"],[0,"Les prépositions de lieu","Le musée est près ___ jardin.",["du","de le","de la","des"],"du"],[0,"L’impératif","Tu dis à un ami : « ___ tout droit ! »",["Va","Vas","Allez","Aller"],"Va"],[0,"L’impératif","À la rue Monge, ___ à droite. (vous)",["tournez","tournes","tourner","tourne"],"tournez"],[0,"L’impératif","« Nous traversons la rue. » À l’impératif :",["Traversons la rue !","Traversez la rue !","Traverse la rue !","Traverser la rue !"],"Traversons la rue !"],[0,"La comparaison","Toronto est ___ peuplée que Paris.",["plus","moins","aussi","beaucoup"],"plus"],[0,"La comparaison","La tour Eiffel est ___ haute que la tour CN.",["moins","plus","aussi","très"],"moins"],[0,"La comparaison","La comparaison d’égalité se fait avec :",["aussi … que","plus … que","moins … que","très … que"],"aussi … que"],[0,"Les articles partitifs","Je bois ___ café.",["du","de la","de l’","des"],"du"],[0,"Les articles partitifs","Elle mange ___ salade.",["de la","du","de l’","des"],"de la"],[0,"Les articles partitifs","Il veut ___ eau pétillante.",["de l’","du","de la","des"],"de l’"],[0,"Les articles partitifs","Ils prennent ___ pâtes.",["des","du","de la","de l’"],"des"],[0,"Le futur simple","L’année prochaine, je ___ Paris.",["visiterai","visiterais","visitera","vais visiter"],"visiterai"],[0,"Le futur simple","Tu ___ une belle vue.",["verras","voiras","verra","voiront"],"verras"],[0,"Le futur simple","Nous ___ à Montmartre.",["irons","allerons","iront","irez"],"irons"],[0,"Le futur simple","Ils ___ une promenade sur la Seine.",["feront","fairont","ferons","font"],"feront"],[0,"Les connecteurs","Pour commencer un argument :",["D’abord,","En conclusion,","Enfin,","Donc,"],"D’abord,"],[0,"Les connecteurs","Pour ajouter une idée :",["De plus,","Car,","En résumé,","D’abord,"],"De plus,"],[0,"Les connecteurs","Pour donner une raison :",["parce que","ensuite","en conclusion","de plus"],"parce que"],[5,"Faire ou jouer","Nous ___ au football le samedi.",["jouons","faisons","jouent","joues"],"jouons"],[5,"Faire ou jouer","Elle ___ de la natation.",["fait","joue","fais","font"],"fait"],[5,"Faire ou jouer","Tu ___ au basketball ?",["joues","fais","joue","faites"],"joues"],[5,"Faire ou jouer","Vous ___ du judo.",["faites","faisez","jouez","font"],"faites"],[5,"Les prépositions à / de","Il joue ___ tennis.",["au","à le","du","aux"],"au"],[5,"Les prépositions à / de","Ils jouent ___ échecs.",["aux","au","à les","des"],"aux"],[5,"Les prépositions à / de","Je fais ___ vélo.",["du","de le","au","de la"],"du"],[5,"Les prépositions à / de","Elle fait ___ équitation.",["de l’","du","de la","à l’"],"de l’"],[5,"Les prépositions à / de","Je joue ___ pétanque.",["à la","au","de la","aux"],"à la"],[5,"Les articles partitifs","Je bois ___ eau.",["de l’","du","de la","des"],"de l’"],[5,"Les articles partitifs","Il mange ___ pain.",["du","de la","de l’","de"],"du"],[5,"Les articles partitifs","Tu veux ___ salade ?",["de la","du","de l’","des"],"de la"],[5,"Les articles partitifs","Je ne mange pas ___ pain.",["de","du","de la","des"],"de"],[5,"Le présent","Ils ___ contents.",["sont","ont","est","vont"],"sont"],[5,"Le présent","Nous ___ un match demain.",["avons","sommes","allons","ont"],"avons"],[5,"Le présent","Je ___ au parc.",["vais","va","vas","allons"],"vais"],[5,"La négation","« Je joue encore. » Le contraire est :",["Je ne joue plus.","Je ne joue pas encore.","Je ne joue jamais.","Je joue ne plus."],"Je ne joue plus."],[5,"La négation","Il ne fait ___ de sport : zéro fois !",["jamais","plus","rien","personne"],"jamais"],[5,"La négation","Je ne vois ___ au gymnase : il est vide.",["personne","rien","jamais","plus"],"personne"],[5,"La négation","Choisis la phrase correcte.",["Nous ne sommes pas fatigués.","Nous sommes ne pas fatigués.","Nous ne pas sommes fatigués.","Nous pas ne sommes fatigués."],"Nous ne sommes pas fatigués."],[5,"Le futur proche","Demain, je ___ au volley.",["vais jouer","vais joue","va jouer","jouer vais"],"vais jouer"],[5,"Le futur proche","Vous ___ du sport ce soir.",["allez faire","allez faites","allons faire","aller faire"],"allez faire"],[5,"Le futur proche","Choisis le futur proche négatif.",["Je ne vais pas jouer.","Je vais ne pas jouer.","Je ne jouer vais pas.","Je ne vais jouer pas."],"Je ne vais pas jouer."],[5,"Le futur simple","L’année prochaine, tu ___ au tournoi.",["participeras","participera","participerai","vas participer"],"participeras"],[5,"Le futur simple","Nous ___ le match.",["gagnerons","gagneront","gagnons","gagnerez"],"gagnerons"],[5,"Le futur simple","Ils ___ champions.",["seront","serons","sont","seraient"],"seront"]],"voc":[["le repas","meal"],["une datte","a date (fruit)"],["le silence","silence"],["la gratitude","gratitude"],["la patience","patience"],["le partage","sharing"],["la proximité","closeness"],["la soupe","soup"],["la collecte","collection drive"],["le quartier","neighbourhood"],["la nourriture","food"],["la prière","prayer"],["la famille","family"],["l’eau","water"],["la table","table"]]};
 window.FRL=[{"t":"Unité 1 : Bienvenue à Paris !","at":"p3","w":[["la capitale","capital"],["le monument","monument"],["le musée","museum"],["la tour","tower"],["un quartier","neighbourhood"],["une place","square"],["un bâtiment","building"],["admirer","to admire"],["visiter","to visit"],["se promener","to walk around"],["tout droit","straight ahead"],["à gauche","left"],["à droite","right"],["traverser","to cross"]],"s":["Amel et Karim arrivent à Paris.","Nous visiterons la tour Eiffel.","Ils prennent le métro.","La mosquée est sur votre gauche.","Paris est plus ancienne que Toronto."],"q":["Que veux-tu visiter à Paris ?","Comment vas-tu à l’école ?","Comment aller de ta classe à la bibliothèque ?","Compare Paris et Toronto."],"g":[["Le présent","Nous ___ à Paris aujourd’hui.",["arrivons","arrivez","arrivent","arrive"],"arrivons"],["Le présent","Tante Aïcha ___ à Paris depuis des années.",["habite","habites","habitent","habitons"],"habite"],["Le présent","Vous ___ le métro.",["prenez","prendez","prenons","prennent"],"prenez"],["Le présent","Ils ___ au restaurant.",["vont","va","allons","allez"],"vont"],["Le futur proche","Demain, nous ___ la tour Eiffel.",["allons visiter","allons visitons","allez visiter","aller visiter"],"allons visiter"],["Le futur proche","Je ___ des photos.",["vais prendre","vais prends","va prendre","prendre vais"],"vais prendre"],["Le futur proche","Choisis le futur proche.",["Ils vont monter au sommet.","Ils montent au sommet.","Ils monteront au sommet.","Ils sont montés au sommet."],"Ils vont monter au sommet."],["Les prépositions de lieu","Je vais ___ musée du Louvre.",["au","à la","à le","aux"],"au"],["Les prépositions de lieu","Il y a des cafés ___ Champs-Élysées.",["aux","au","à les","à la"],"aux"],["Les prépositions de lieu","On se promène le long ___ Seine.",["de la","du","de","des"],"de la"],["Les prépositions de lieu","Le musée est près ___ jardin.",["du","de le","de la","des"],"du"],["L’impératif","Tu dis à un ami : « ___ tout droit ! »",["Va","Vas","Allez","Aller"],"Va"],["L’impératif","À la rue Monge, ___ à droite. (vous)",["tournez","tournes","tourner","tourne"],"tournez"],["L’impératif","« Nous traversons la rue. » À l’impératif :",["Traversons la rue !","Traversez la rue !","Traverse la rue !","Traverser la rue !"],"Traversons la rue !"],["La comparaison","Toronto est ___ peuplée que Paris.",["plus","moins","aussi","beaucoup"],"plus"],["La comparaison","La tour Eiffel est ___ haute que la tour CN.",["moins","plus","aussi","très"],"moins"],["La comparaison","La comparaison d’égalité se fait avec :",["aussi … que","plus … que","moins … que","très … que"],"aussi … que"]]},{"t":"Unité 2 : Au restaurant à Paris","at":"p13","w":[["une soupe","a soup"],["une salade","a salad"],["le poulet","chicken"],["le poisson","fish"],["les légumes","vegetables"],["une tarte","a pie"],["une crêpe","a crepe"],["l’eau","water"],["un jus","juice"],["le pain","bread"],["le fromage","cheese"],["l’addition","the bill"],["le serveur","the waiter"],["délicieux","delicious"]],"s":["Nous avons faim.","Je prends une soupe à l’oignon.","Elle boit un jus d’orange.","L’addition, s’il vous plaît."],"q":["Que veux-tu manger ?","Quelle boisson préfères-tu ?","Commande un repas au serveur.","Quel est ton dessert préféré ?"],"g":[["Les articles partitifs","Je bois ___ café.",["du","de la","de l’","des"],"du"],["Les articles partitifs","Elle mange ___ salade.",["de la","du","de l’","des"],"de la"],["Les articles partitifs","Il veut ___ eau pétillante.",["de l’","du","de la","des"],"de l’"],["Les articles partitifs","Ils prennent ___ pâtes.",["des","du","de la","de l’"],"des"],["Le futur proche","Demain, nous ___ la tour Eiffel.",["allons visiter","allons visitons","allez visiter","aller visiter"],"allons visiter"],["Le futur proche","Je ___ des photos.",["vais prendre","vais prends","va prendre","prendre vais"],"vais prendre"],["Le futur proche","Choisis le futur proche.",["Ils vont monter au sommet.","Ils montent au sommet.","Ils monteront au sommet.","Ils sont montés au sommet."],"Ils vont monter au sommet."]]},{"t":"Unité 3 : Les monuments de Paris","at":"p20","w":[["une colline","a hill"],["une rue pavée","a cobbled street"],["un peintre","a painter"],["un tableau","a painting"],["une carte postale","a postcard"],["un souvenir","a memory"],["monter","to go up"],["découvrir","to discover"],["une vue","a view"],["une œuvre d’art","a work of art"]],"s":["Ils visitent le musée du Louvre.","Montmartre est sur une colline.","Les artistes peignent des tableaux.","Je visiterai Paris un jour."],"q":["Quel monument préfères-tu ? Pourquoi ?","Que feras-tu à Paris ?","Décris Montmartre.","Où iras-tu pendant les vacances ?"],"g":[["Le futur proche","Demain, nous ___ la tour Eiffel.",["allons visiter","allons visitons","allez visiter","aller visiter"],"allons visiter"],["Le futur proche","Je ___ des photos.",["vais prendre","vais prends","va prendre","prendre vais"],"vais prendre"],["Le futur proche","Choisis le futur proche.",["Ils vont monter au sommet.","Ils montent au sommet.","Ils monteront au sommet.","Ils sont montés au sommet."],"Ils vont monter au sommet."],["Le futur simple","L’année prochaine, je ___ Paris.",["visiterai","visiterais","visitera","vais visiter"],"visiterai"],["Le futur simple","Tu ___ une belle vue.",["verras","voiras","verra","voiront"],"verras"],["Le futur simple","Nous ___ à Montmartre.",["irons","allerons","iront","irez"],"irons"],["Le futur simple","Ils ___ une promenade sur la Seine.",["feront","fairont","ferons","font"],"feront"]]},{"t":"Unité 4 : Le texte argumentatif","at":"p26","w":[["une destination","a destination"],["une opinion","an opinion"],["une raison","a reason"],["un argument","an argument"],["recommander","to recommend"],["inoubliable","unforgettable"],["accueillant","welcoming"],["magnifique","magnificent"],["un voyage","a trip"],["se détendre","to relax"]],"s":["D’abord, Paris est une ville magnifique.","De plus, les gens sont accueillants.","En conclusion, je recommande Paris.","C’est une expérience inoubliable."],"q":["Quelle destination recommandes-tu ?","Donne une raison de visiter Paris.","Donne un deuxième argument.","Comment terminer un texte argumentatif ?"],"g":[["Les connecteurs","Pour commencer un argument :",["D’abord,","En conclusion,","Enfin,","Donc,"],"D’abord,"],["Les connecteurs","Pour ajouter une idée :",["De plus,","Car,","En résumé,","D’abord,"],"De plus,"],["Les connecteurs","Pour donner une raison :",["parce que","ensuite","en conclusion","de plus"],"parce que"],["Le futur simple","L’année prochaine, je ___ Paris.",["visiterai","visiterais","visitera","vais visiter"],"visiterai"],["Le futur simple","Tu ___ une belle vue.",["verras","voiras","verra","voiront"],"verras"],["Le futur simple","Nous ___ à Montmartre.",["irons","allerons","iront","irez"],"irons"],["Le futur simple","Ils ___ une promenade sur la Seine.",["feront","fairont","ferons","font"],"feront"],["La comparaison","Toronto est ___ peuplée que Paris.",["plus","moins","aussi","beaucoup"],"plus"],["La comparaison","La tour Eiffel est ___ haute que la tour CN.",["moins","plus","aussi","très"],"moins"],["La comparaison","La comparaison d’égalité se fait avec :",["aussi … que","plus … que","moins … que","très … que"],"aussi … que"]]}];
+window.MINI=[{"t":"Faire de ou jouer à ?","fr":"On « joue à » un sport d’équipe ou de balle. On « fait de » une activité.","en":"Use “jouer à” for ball and team sports, “faire de” for activities.","ex":["Ils jouent au basket.","Elle fait de la voile."],"q":[["Nous ___ escalade.","faisons de l’","jouons à l’","faisons de la","jouons de l’"],["Mes frères ___ volley.","jouent au","font au","jouent à la","font du"],["Tu ___ ski en hiver.","fais du","joues au","fais de la","joues du"],["Sara ___ cartes avec sa mère.","joue aux","fait des","joue à la","fait aux"],["Vous ___ gymnastique ?","faites de la","jouez à la","faisez de la","faites du"],["Je ne fais pas ___ vélo.","de","du","de la","au"]],"b":["Mon cousin joue au tennis le dimanche","Est-ce que vous faites de la natation"]},{"t":"Masculin ou féminin ?","fr":"L’adjectif s’accorde avec le nom. Souvent : + e au féminin, + s au pluriel.","en":"The adjective agrees with the noun.","ex":["un sac lourd → une valise lourde","un frais matin → une fraîche soirée"],"q":[["Une soupe ___","chaude","chaud","chauds","chaudes"],["Des biscuits ___","salés","salé","salée","salées"],["Une robe ___","blanche","blanc","blance","blanches"],["Une route ___","longue","long","longe","longues"],["Des filles ___","heureuses","heureux","heureuse","heureuxes"],["Une amie ___","sportive","sportif","sportife","sportives"]],"b":["Ma nouvelle voisine est très gentille","Les pommes vertes sont délicieuses"]},{"t":"Le comparatif","fr":"plus… que, moins… que, aussi… que : on compare deux personnes ou deux choses.","en":"more than, less than, as … as.","ex":["Le train est plus rapide que le bus.","La lune est moins chaude que le soleil."],"q":[["Un éléphant est ___ lourd qu’une souris.","plus","moins","aussi","très"],["Deux jumeaux de dix ans : Ali est ___ âgé que Sami.","aussi","plus","moins","très"],["Une bicyclette est ___ rapide qu’un avion.","moins","plus","aussi","trop de"],["Ce gâteau est ___ que l’autre. (bon)","meilleur","plus bon","mieux","le bon"],["Nadia chante ___ que moi. (bien)","mieux","meilleur","plus bien","la mieux"],["Mes notes sont plus ___ que les tiennes.","hautes","haut","haute","hauts"]],"b":["Mon sac est moins lourd que le tien","Cette ville est aussi calme que mon village"]},{"t":"Le superlatif","fr":"le / la / les + plus ou moins + adjectif : le maximum ou le minimum d’un groupe.","en":"the most / the least.","ex":["C’est la plus haute tour.","Ce sont les moins chers."],"q":[["C’est ___ grande ville du pays.","la plus","le plus","plus","la plus de"],["Ce sont ___ élèves de la classe. (+)","les plus sérieux","le plus sérieux","les plus sérieuses de","plus les sérieux"],["Voici le film ___ intéressant de l’année. (−)","le moins","la moins","moins le","le plus moins"],["Elle est la ___ joueuse de l’équipe. (bon)","meilleure","plus bonne","mieux","meilleur"],["C’est le désert le plus chaud ___ monde.","du","dans le","de la","au"],["Ces fleurs sont les plus ___.","belles","beaux","belle","beau"]],"b":["Février est le mois le plus court","Ma grand-mère fait les meilleurs gâteaux"]},{"t":"Les verbes en -er, -ir, -re","fr":"Trois familles, trois séries de terminaisons au présent.","en":"Three verb families, three sets of endings.","ex":["je marche, tu marches","je grandis, nous grandissons","je vends, il vend"],"q":[["Nous ___ à l’heure. (finir)","finissons","finons","finissez","finirons"],["Elles ___ le bus. (attendre)","attendent","attendes","attend","attendissent"],["Tu ___ ta chambre. (ranger)","ranges","range","rangez","ranger"],["Nous ___ ensemble. (manger)","mangeons","mangons","mangez","mangeont"],["Il ___ à la question. (répondre)","répond","répondt","réponds","répondit"],["Vous ___ une couleur. (choisir)","choisissez","choisez","choisirez","choisissent"]],"b":["Les enfants obéissent à leurs parents","Est-ce que tu entends la musique"]},{"t":"Vouloir, pouvoir, devoir","fr":"Ces verbes sont suivis d’un infinitif.","en":"to want, can, must + infinitive.","ex":["Je peux venir.","Tu dois dormir."],"q":[["Ils ___ sortir ce soir. (vouloir)","veulent","voulent","veut","voulons"],["Nous ___ rester calmes. (devoir)","devons","doivons","devont","doivent"],["Tu ___ m’aider ? (pouvoir)","peux","peut","pouves","pouvez"],["Elle doit ___ ses devoirs.","finir","finit","fini","finis"],["Vous ___ du thé ? (vouloir)","voulez","veulez","voulaient","veulent"],["Je ___ porter cette boîte : elle est légère.","peux","dois pas","peut","veut"]],"b":["Mes amis ne peuvent pas venir demain","Il faut dire que je dois partir"]},{"t":"La négation","fr":"ne… pas, ne… jamais, ne… plus, ne… rien, ne… personne.","en":"not, never, no longer, nothing, nobody.","ex":["Je ne sais pas.","Il n’a plus faim."],"q":[["Je ___ regarde ___ la télé : zéro fois.","ne … jamais","ne … plus","ne … rien","jamais … ne"],["Le frigo est vide : il ___ y a ___.","n’ … rien","ne … rien","n’ … personne","n’ … jamais"],["Avant je jouais, maintenant je ___ joue ___.","ne … plus","ne … jamais","ne … rien","pas … ne"],["La classe est vide : je ___ vois ___.","ne … personne","ne … rien","n’ … personne","ne … plus"],["Nous n’avons pas ___ frères.","de","des","les","du"],["Choisis la phrase correcte.","Elle ne mange rien.","Elle mange ne rien.","Elle ne rien mange.","Elle rien ne mange pas."]],"b":["Mon frère ne veut jamais partager","Nous n’allons plus au parc"]},{"t":"Le futur proche","fr":"aller au présent + infinitif : une action qui arrive bientôt.","en":"going to + verb.","ex":["Je vais lire.","Ils vont dormir."],"q":[["Nous ___ visiter un musée.","allons","allez","vont","aller"],["Tu ___ adorer ce livre.","vas","va","vais","allez"],["Choisis la négation correcte.","Je ne vais pas courir.","Je vais ne pas courir.","Je ne vais courir pas.","Je vais courir ne pas."],["Ils vont ___ à huit heures.","arriver","arrivent","arrivé","arrivez"],["Choisis le futur proche.","Elle va écrire.","Elle vient d’écrire.","Elle écrit.","Elle a écrit."],["On ___ bientôt manger.","va","vont","vas","allons"]],"b":["Vous allez préparer un bon dessert","Je ne vais pas oublier mon passeport"]},{"t":"Poser une question","fr":"Est-ce que, qui, que, où, quand, comment, pourquoi, combien.","en":"How to ask questions.","ex":["Est-ce que tu chantes ?","Où habites-tu ?"],"q":[["« Parce que j’ai faim. » La question commence par…","Pourquoi","Comment","Quand","Combien"],["« En autobus. » La question commence par…","Comment","Où","Qui","Pourquoi"],["___ tu as de frères ?","Combien est-ce que","Comment est-ce que","Qui est-ce que","Quoi est-ce que"],["___ frappe à la porte ?","Qui est-ce qui","Qu’est-ce que","Qui est-ce que","Quand est-ce que"],["___ tu manges le matin ?","Qu’est-ce que","Qui est-ce que","Qu’est-ce qui","Quel est-ce que"],["Choisis l’inversion correcte.","Parle-t-il arabe ?","Parle il arabe ?","Parle-il arabe ?","Il parle-t arabe ?"]],"b":["Quand est-ce que le film commence","Pourquoi apprenez-vous le français"]},{"t":"à, en, au, aux","fr":"en + pays féminin, au + pays masculin, aux + pays pluriel, à + ville.","en":"Prepositions with cities and countries.","ex":["à Lyon, en Suisse","au Japon, aux Pays-Bas"],"q":[["Je vais ___ Pakistan.","au","en","à la","aux"],["Ma tante habite ___ Jordanie.","en","au","à la","aux"],["Nous partons ___ Médine.","à","en","au","aux"],["Ils vivent ___ États-Unis.","aux","au","en","à les"],["Il revient ___ Canada.","du","de","de la","des"],["Elle arrive ___ Turquie.","de","du","de la","des"]],"b":["Mes grands-parents habitent au Liban","Cet été nous allons en Indonésie"]},{"t":"L’impératif","fr":"Pour donner un ordre : tu, nous ou vous, sans le sujet.","en":"Commands, without the subject.","ex":["Viens !","Partons !","Écrivez !"],"q":[["(tu) ___ la porte, s’il te plaît. (fermer)","Ferme","Fermes","Fermez","Fermer"],["(nous) ___ le bus ici. (attendre)","Attendons","Attendez","Attendrons","Attend"],["(vous) ___ prudents. (être)","Soyez","Êtes","Sois","Soyons"],["(tu) ___ du courage. (avoir)","Aie","As","Ais","Aies"],["Choisis la négation correcte.","Ne cours pas !","Cours ne pas !","Ne pas cours !","Tu ne cours !"],["(tu) ___ ton travail. (finir)","Finis","Fini","Finit","Finisse"]],"b":["Ne laissez pas vos sacs ici","Aidons nos voisins âgés"]},{"t":"Quel, quelle","fr":"« Quel » s’accorde avec le nom : quel, quelle, quels, quelles.","en":"Which / what.","ex":["Quel jour ?","Quelles fleurs ?"],"q":[["___ heure est-il ?","Quelle","Quel","Quels","Quelles"],["___ sont tes passe-temps ?","Quels","Quelles","Quel","Quelle"],["___ chaussures préfères-tu ?","Quelles","Quels","Quelle","Quel"],["___ temps fait-il ?","Quel","Quelle","Quels","Quelles"],["___ est ton adresse ?","Quelle","Quel","Quels","Quelles"],["___ exercices faut-il faire ?","Quels","Quel","Quelles","Quelle"]],"b":["Quelle est votre matière préférée","Dans quels pays as-tu voyagé"]}];
 /* tap-to-build puzzle shared by all the class documents */
 (function(){
 var mix=function(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a};
@@ -610,6 +727,10 @@ index:{title:'Les sports et les loisirs, Unité 1',ids:/^u1-/,
  w:'l’aéroport=airport;la porte d’embarquement=boarding gate;l’avion=airplane;la mosquée=mosque;marcher=to walk;le cœur=heart;s’inquiéter=to worry;tout droit=straight ahead;le pilote=pilot;les habits=clothes;répéter=to repeat;l’arrivée=arrival;le voyage=trip;la valise=suitcase;le passeport=passport;une datte=a date (fruit);la prière=prayer;la confiance=trust',
  s:['Ils avancent vers la porte d’embarquement.','On peut lire le Coran et écouter des rappels.','Le voyage commence dans le cœur.','Restez bien ensemble.','La famille avance en silence.','Il ne reste qu’une seule étape.','Elle est là, mais il y a beaucoup de monde.','Nous boirons Zamzam à l’iftar.']}};
 var QS={"paris-gr7": ["Que veux-tu visiter à Paris ?", "Que manges-tu au restaurant ?", "Comment va-t-on à la mosquée ?", "Que vas-tu faire à Paris ?", "Quel monument préfères-tu ?", "Que feras-tu pendant les vacances ?", "Compare Paris et Toronto.", "Pourquoi recommandes-tu Paris ?"], "index": ["Quel est ton sport préféré ? Pourquoi ?", "Que fais-tu le samedi ?", "Avec qui joues-tu ?", "Que fais-tu après un match ?", "Qu’est-ce que tu prends pour faire du sport ?", "Quel sport ne fais-tu pas ?", "Que vas-tu faire en fin de semaine ?", "Pourquoi le sport est-il important ?"], "sports-gr8": ["Qui est ton modèle ? Pourquoi ?", "Quelle valeur est la plus importante pour toi ?", "Que vas-tu faire pour réussir ?", "Que feras-tu plus tard ?", "Comment peut-on surmonter un obstacle ?", "Pourquoi Bilqis est-elle un modèle ?", "Que fais-tu quand tu perds ?", "Parle de ton sport préféré."], "ramadan-gr7": ["Que manges-tu à l’iftar ?", "Comment aides-tu ta famille ?", "Que vas-tu faire ce soir ?", "Comment peux-tu partager avec les autres ?", "Que fais-tu avant de manger ?", "Pourquoi le Ramadan est-il spécial ?", "Que prépareras-tu pour l’Aïd ?", "Que veut dire la gratitude pour toi ?"], "omra-gr8": ["Que prépareras-tu avant le voyage ?", "Que feras-tu en premier à La Mecque ?", "Explique le Tawaf.", "Explique le Sa’y.", "Qui était Hajar ?", "Comment te sentiras-tu devant la Kaaba ?", "Quelle dou’a aimerais-tu faire ?", "Quelles sont les étapes de la Omra ?"]};
+FR['montreal-gr8']={title:'Un voyage à Montréal, 8e année',ids:/^ram-2\d\d$/,post:'ram-299',
+ w:'un hôtel=hotel;la réception=reception;un ascenseur=elevator;un quartier=neighbourhood;un belvédère=lookout;un sommet=summit;un sentier=trail;une randonnée=hike;un manchot=penguin;un toit=roof;un pont=bridge;une cascade=waterfall;le serveur=the waiter;une boisson=a drink;un séjour=a stay;remercier=to thank',
+ s:["Nous allons partir vendredi matin.", "Les garçons sont arrivés à Montréal.", "Ils ont pris des photos au belvédère.", "Je voudrais un menu, s’il vous plaît.", "Nous visiterons le Jardin botanique.", "Tournez à gauche, puis continuez tout droit.", "On a passé une super journée."]};
+QS['montreal-gr8']=["Que veux-tu visiter à Montréal ?", "Comment vas-tu aller à Montréal ?", "Qu’as-tu fait le week-end dernier ?", "Que feras-tu pendant les vacances ?", "Commande un repas avec politesse.", "Explique comment aller au métro.", "Quel endroit préfères-tu à Montréal ? Pourquoi ?", "Raconte un voyage que tu as fait."];
 FR['paris-gr7']={title:'Les voyages : Paris, 7e année',ids:/^ram-(6\d|[7-9]\d)$/,post:'ram-99',
  w:'la capitale=capital;le monument=monument;le musée=museum;un quartier=neighbourhood;une colline=hill;le métro=subway;tout droit=straight ahead;à gauche=left;une soupe=soup;le poisson=fish;les légumes=vegetables;l’addition=the bill;une carte postale=postcard;un souvenir=memory;admirer=to admire;recommander=to recommend',
  s:['Amel et Karim arrivent à Paris.','Ils prennent le métro.','Je prends une soupe à l’oignon.','Nous visiterons la tour Eiffel.','La mosquée est sur votre gauche.','Ils vont monter au sommet.','De plus, les gens sont accueillants.']};
@@ -658,7 +779,7 @@ document.addEventListener('pointerdown',function(){if(win&&beep.a&&beep.a.state=
 function screen(title){stopAll();if(!win){win=el('div','xw',document.body);if(AR)win.dir='rtl'}win.textContent='';gmButton();gmStart();var c=el('div','xc',win);el('div','big',c,title);return c}
 function shut(){stopAll();gmStop();if(win){win.remove();win=null}}
 function foot(c){btn(c,L.back,menu,'alt');btn(c,L.close,shut,'alt')}
-function menu(){var c=screen(L.title);if(FL){var bar=el('div','xles wide',c);el('div','',bar,lesson?FL[lesson-1].t:'📚 Tout le livret');FL.concat(null).forEach(function(x,i){var n=x?i+1:0,b=btn(bar,x?String(n):'Tout',function(){setLesson(n);beep(700,.08);menu()},n===lesson?'on':'');b.title=x?x.t:'Tout le livret'})}if(SP){if(SP.s)btn(c,L.irab+(AR?'  '+group(level()):''),irab,'wide irab');if(AR)btn(c,'🧱 بِنَاءُ الجُمْلَةِ',function(){irab(true)},'wide irab');btn(c,L.gfast,gfast,'wide irab')}btn(c,L.dict,dictation);btn(c,L.chal,challenge);btn(c,L.read,reading);btn(c,L.cert,certificate);if(LIVE.indexOf('http')===0)btn(c,L.live,liveMenu,'wide live');btn(c,L.gold,treasure,'wide hot');btn(c,L.flash,flash);btn(c,L.wheel,wheel);btn(c,L.team,teams);btn(c,L.mem,memory);btn(c,L.rev,review);btn(c,L.fast,function(){fast()});btn(c,L.close,shut,'alt wide');c.classList.add('grid')}
+function menu(){var c=screen(L.title);if(FL){var bar=el('div','xles wide',c);el('div','',bar,lesson?FL[lesson-1].t:'📚 Tout le livret');FL.concat(null).forEach(function(x,i){var n=x?i+1:0,b=btn(bar,x?String(n):'Tout',function(){setLesson(n);beep(700,.08);menu()},n===lesson?'on':'');b.title=x?x.t:'Tout le livret'})}if(SP){if(SP.s)btn(c,L.irab+(AR?'  '+group(level()):''),irab,'wide irab');if(AR)btn(c,'🧱 بِنَاءُ الجُمْلَةِ',function(){irab(true)},'wide irab');btn(c,L.gfast,gfast,'wide irab')}btn(c,L.dict,dictation);btn(c,L.chal,challenge);btn(c,L.read,reading);btn(c,L.cert,certificate);if(LIVE.indexOf('http')===0)btn(c,L.live,liveMenu,'wide live');if(!AR&&window.MINI)btn(c,'📘 Mini-leçons',minis,'wide irab');btn(c,L.gold,treasure,'wide hot');btn(c,L.flash,flash);btn(c,L.wheel,wheel);btn(c,L.team,teams);btn(c,L.mem,memory);btn(c,L.rev,review);btn(c,L.fast,function(){fast()});btn(c,L.close,shut,'alt wide');c.classList.add('grid')}
 var mb=btn(document.body,L.menu,menu,'xb');
 var top=el('button','xtop');top.type='button';top.onclick=menu;top.textContent=AR?'🎮 أَلْعَابٌ: إِمْلَاءٌ • تَحَدٍّ • تَسْجِيلٌ • شَهَادَةٌ':'🎮 JEUX : Dictée • Défi • Je m’enregistre • Certificat';
 var tabs=AR&&document.getElementById('tabs');
@@ -846,6 +967,28 @@ function treasure(){
 
 /* ---- fast vocabulary: one word after the other ---- */
 function vocabQ(){var old=SP&&SP.voc?mix(SP.voc.filter(function(v){return !words.some(function(w){return w[0]===v[0]||w[1]===v[1]})})).slice(0,Math.ceil(words.length/3)):[];return mix(words.concat(old)).map(function(w,i){var back=AR?0:i%2;return {q:w[back?0:1],right:w[back?1:0],opts:[w].concat(mix(words.filter(function(v){return v!==w&&v[0]!==w[0]&&v[1]!==w[1]})).slice(0,3)).map(function(v){return v[back?1:0]}),word:w}})}
+/* ---- mini lessons: a title, a short definition, examples, then activities ---- */
+function isEn(){return document.documentElement.classList.contains('en')}
+function minis(){var c=screen('📘 Mini-leçons'),done=get('mini-'+file,{});
+ el('div','',c,isEn()?'Choose a lesson: read it, then play.':'Choisis une leçon : lis, puis joue.');
+ window.MINI.forEach(function(l,i){var total=l.q.length+l.b.length;btn(c,(i+1)+'. '+l.t+(done[i]!==undefined?'   ⭐ '+done[i]+'/'+total:''),function(){miniLesson(i)},done[i]===total?'ok':'')});foot(c)}
+function miniLesson(i){var l=window.MINI[i],c=screen('📘 '+l.t);
+ var d=el('div','',c,l.fr);d.style.margin='6px 0';if(isEn()){var e=el('div','',c,l.en);e.style.cssText='font-weight:500;font-size:.8em'}
+ var x=el('div','',c);x.style.cssText='background:#fff;border:3px dashed #7b1fa2;border-radius:18px;padding:10px;margin:12px 0';l.ex.forEach(function(t){el('div','',x,'💡 '+t)});
+ btn(c,isEn()?'▶ Play':'▶ Jouer',function(){miniPlay(i)},'ok');btn(c,'📘 Mini-leçons',minis,'alt');btn(c,L.close,shut,'alt')}
+function miniPlay(i){var l=window.MINI[i],list=mix(l.q).map(function(q){return {q:q[0],right:q[1],opts:mix(q.slice(1))}}).concat(l.b.map(function(t){return {b:t}})),n=0,score=0,total=list.length;
+ function step(){var c=screen('📘 '+l.t);
+  if(n>=total){var done=get('mini-'+file,{});if(!(done[i]>=score)){done[i]=score;put('mini-'+file,done)}
+   el('div','big',c,(score===total?'🏆🎉👏':score>=total/2?'👏':'💪')+'  ⭐ '+score+' / '+total);if(score===total){beep(660,.2);setTimeout(function(){beep(880,.2)},200);setTimeout(function(){beep(1040,.4)},400)}
+   btn(c,isEn()?'⟲ Play again':'⟲ Rejouer',function(){miniPlay(i)},'ok');btn(c,'📘 Mini-leçons',minis);btn(c,L.close,shut,'alt');return}
+  var it=list[n],first=true;el('div','',c,(n+1)+' / '+total+'    ⭐ '+score).dir='ltr';
+  var go=function(){if(first)score++;beep(880,.2);setTimeout(function(){if(c.isConnected){n++;step()}},900)};
+  if(!it.b){var qq=el('div','',c,it.q);qq.style.margin='10px 0';it.opts.forEach(function(o){var b=btn(c,o,function(){if(o===it.right){[].forEach.call(c.querySelectorAll('button'),function(y){y.disabled=true});b.disabled=false;b.className='ok';go()}else{first=false;b.className='no';b.disabled=true;beep(180,.3)}})})}
+  else{var words_=it.b.split(' '),at=0;el('div','',c,isEn()?'Build the sentence.':'Construis la phrase.');var line=el('div','',c,'…');line.style.cssText='min-height:2em;border-bottom:4px solid #7b1fa2;margin:10px 0';
+   var bank=el('div','',c);bank.style.cssText='display:flex;flex-wrap:wrap;gap:8px;justify-content:center';var order=mix(words_);if(order.join(' ')===it.b)order.reverse();
+   order.forEach(function(w){var b=btn(bank,w,function(){if(w===words_[at]){at++;b.disabled=true;b.className='ok';line.textContent=words_.slice(0,at).join(' ');beep(520,.08);if(at===words_.length)go()}else{first=false;b.className='no';beep(180,.2);setTimeout(function(){b.className=''},600)}});b.style.cssText='width:auto!important;margin:0!important;text-transform:none'})}
+  btn(c,'📘 Mini-leçons',minis,'alt')}
+ step()}
 function gfast(){fast(true)}
 function fast(gm){gm=gm===true;var title=gm?L.gfast:L.fast,c=screen(title),list=[],score=0,streak=0,left=gm?120:60,k=(gm?'gfast-':'fast-')+file,head=el('div','',c),qq=el('div','xq',c),box=el('div','xans',c),wait=0;head.dir='ltr';btn(c,L.next,function(){clearTimeout(wait);next()},'ok');btn(c,L.close,shut,'alt');
  var show=function(){head.textContent='⏱️ '+left+'    ✅ '+score+(streak>1?'    🔥 '+streak:'')};
@@ -1028,120 +1171,4 @@ if(FL){var pages=[].slice.call(document.querySelectorAll('.p,.pg')).filter(funct
  FL.forEach(function(x,i){var at=typeof x.at==='string'?document.getElementById(x.at):pages[x.at];if(!at)return;var b=el('button','xtop xlb ps','',undefined);b.type='button';el('span','',b,'🎮 Jeux de la leçon');el('small','',b,x.t);b.onclick=function(){setLesson(i+1);menu()};at.parentNode.insertBefore(b,at)})}
 var liveCode=/[?&]live=(\d{4})/.exec(location.search);if(liveCode&&LIVE.indexOf('http')===0)setTimeout(function(){joinForm(liveCode[1])},700);
 })();
-</script><script id="nom">
-(function(){
-/* The student writes a name first; each name keeps its own work */
-var K=['paris-v','mtl-v','defi-v','omra-v','fprog','fstars','ar-rewards'],ls=localStorage;
-var name=function(){try{return JSON.parse(ls.getItem('fnick'))||''}catch(e){return ''}};
-function choose(n){var old=name();try{
-  if(old&&old.toLowerCase()!==n.toLowerCase()){var keep={};K.forEach(function(k){keep[k]=ls.getItem(k)});ls.setItem('eleve:'+old.toLowerCase(),JSON.stringify(keep));
-    var mine={};try{mine=JSON.parse(ls.getItem('eleve:'+n.toLowerCase()))||{}}catch(e){}K.forEach(function(k){if(mine[k]!=null)ls.setItem(k,mine[k]);else ls.removeItem(k)})}
-  ls.setItem('fnick',JSON.stringify(n));sessionStorage.setItem('nom-ok','1')}catch(e){}
-  location.reload()}
-function ask(){if(document.getElementById('nomask'))return;var o=document.createElement('div');o.id='nomask';o.style.cssText='position:fixed;inset:0;z-index:100010;background:#1d0f3de8;display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML='<form style="background:#fff8e1;border:6px solid #ffb300;border-radius:26px;padding:22px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;font:800 22px/1.5 system-ui;color:#3b1d6e">✏️ Écris ton prénom<input maxlength="20" autocomplete="off" aria-label="prénom" style="display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:12px;font:800 22px system-ui;text-align:center;border:3px solid #3b1d6e;border-radius:14px"><button style="width:100%;border:0;border-radius:30px;background:#3b1d6e;color:#fff;font:900 22px system-ui;padding:13px;cursor:pointer">Commencer ▶</button></form>';
-  var f=o.firstChild,i=f.querySelector('input');i.value=name();f.onsubmit=function(e){e.preventDefault();var n=i.value.trim().replace(/\s+/g,' ');if(n)choose(n);else i.focus()};document.body.appendChild(o);i.focus();i.select()}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ps button');if(b&&b.textContent==='Changer de nom'){e.preventDefault();e.stopImmediatePropagation();ask()}},true);
-var ok=false;try{ok=sessionStorage.getItem('nom-ok')==='1'}catch(e){}
-if(!ok||!name())ask()})();
-</script>
-<script id="defi">
-/* Révision en spirale + Défi : after each lesson, harder exercises that bring back the earlier lessons */
-(function(){
-var F=(location.pathname.split('/').pop()||'').replace('.html','')||'index';
-var CFG={'index':['u1-d',0,'Sports 7'],'sports-gr8':['g8-d',0,'Sports 8'],'ramadan-gr7':['ram-',50,'Ramadan 7'],'omra-gr8':['ram-',150,'Omra 8'],'paris-gr7':['ram-',92,'Paris 7']}[F];
-var D=window.FRL;if(!CFG||!D)return;
-var URL_='https://script.google.com/macros/s/AKfycbx5nGwjS-YhDmXObyd4D3QtCw8AdSs7Lhu7xm8_n1xUM4uCLSMpBDAl-6_VtTab6qXO/exec';
-function el(t,c,p,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(p)p.appendChild(e);return e}
-function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
-var saved=ls('defi-v',{});function keep(k,v){saved[k]=v;try{localStorage.setItem('defi-v',JSON.stringify(saved))}catch(e){}}
-/* applause + banner when a part of the challenge is all correct */
-var AC;function applause(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var a=AC,sr=a.sampleRate,len=sr*3|0,buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0),i,k,top=0;
- for(k=0;k<360;k++){var t=Math.random()*2.7,env=Math.min(1,t/.3)*Math.min(1,(2.8-t)/1.1),n=sr*.022|0,at=t*sr|0,amp=(.25+Math.random()*.75)*env;for(i=0;i<n&&at+i<len;i++)d[at+i]+=(Math.random()*2-1)*amp*Math.exp(-i/(sr*.004))}
- for(i=0;i<len;i++)top=Math.max(top,Math.abs(d[i]));for(i=0;i<len;i++)d[i]/=top||1;
- var s=a.createBufferSource(),f=a.createBiquadFilter();s.buffer=buf;f.type='bandpass';f.frequency.value=1500;f.Q.value=.6;s.connect(f);f.connect(a.destination);s.start()}catch(e){}}
-function bravo(){applause();var b=el('div','dbravo',document.body,'👏👏👏 Bravo !');b.setAttribute('aria-live','polite');setTimeout(function(){b.remove()},2800)}
-function rng(s){return function(){s=(s*9301+49297)%233280;return s/233280}}
-function mix(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function low(v){return v.toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:«»…"-]/g,' ').replace(/\s+/g,' ').trim()}
-function flat(v){return v.replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-var ART=/^(le |la |les |un |une |des |l’|l')/i;
-var st=el('style','',document.head);
-st.textContent='.dfx{box-sizing:border-box;width:calc(100% - 16px);max-width:900px;margin:18px auto;background:#fff;color:#10203f;border:5px solid #6a1b9a;border-radius:22px;padding:14px;font:600 17px/1.45 system-ui,sans-serif;text-align:left;direction:ltr}'
-+'.dfx h2{margin:0 0 4px;background:linear-gradient(90deg,#c8102e,#6a1b9a);color:#fff;border-radius:14px;padding:10px 16px;font-size:24px;text-align:left}.dfx .sub{margin:0 0 6px;color:#6a1b9a;font-size:15px}'
-+'.dfx h3{margin:14px 0 6px;font-size:19px;color:#fff;background:var(--c);display:inline-block;border-radius:10px;padding:3px 14px}.dfx .it{margin:10px 0}.dfx .hint{color:#5b6478;font-size:14px}'
-+'.dfx input,.dfx textarea,.dfx select{box-sizing:border-box;font:600 17px system-ui,sans-serif;color:#10203f;background:#fbfdff;border:2px solid #9fb3d1;border-radius:10px;padding:8px 10px;max-width:100%}'
-+'.dfx input,.dfx textarea{display:block;width:100%;margin-top:4px}.dfx textarea{min-height:90px}.dfx .ok{border-color:#15803d;background:#dcfce7}.dfx .no{border-color:#dc2626;background:#fee2e2}.dfx .alm{border-color:#d97706;background:#fef3c7}'
-+'.dfx .fin{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}.dfx .fin button{font:700 16px system-ui,sans-serif;border:0;border-radius:99px;padding:12px 18px;color:#fff;background:#15803d;cursor:pointer}.dfx .fin button+button{background:#6a1b9a}.dfx .msg{text-align:center}'
-+'.dbravo{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100000;background:#fffdf9;color:#3b1d6e;border:6px solid #ffb300;border-radius:26px;padding:18px 30px;font:900 32px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 12px 40px #0008}'
-+'.dfx .e{display:none}html.en .dfx .e{display:block;font-size:14px;color:#1d4ed8}';
-var all=[].slice.call(document.querySelectorAll('.p,.pg')).filter(function(e){return !e.parentElement.closest('.p,.pg')});
-function at(x){return typeof x.at==='string'?document.getElementById(x.at):all[x.at]}
-/* take n items: about two thirds from this lesson, the rest from earlier ones */
-function take(i,prop,n,r){
- var now=mix(D[i][prop],r),old=[];for(var j=0;j<i;j++)old=old.concat(D[j][prop]);old=mix(old,r);
- var k=i?Math.min(old.length,Math.round(n*(prop==='s'?.34:.5))):0;
- return mix(now.slice(0,n-k).concat(old.slice(0,k)),r);
-}
-var used={};
-D.forEach(function(x,i){
- var r=rng(1000+i*97+F.length*13),id=CFG[0]+(CFG[1]+i+1),last=i===D.length-1;
- var sec=el('section','dfx');sec.id='defi'+(i+1);
- el('h2','',sec,(last?'🏆 Le grand défi':'🔁 Défi '+(i+1))+' : révision en spirale');
- el('p','sub',sec,i?'On revoit les leçons 1 à '+(i+1)+'. Aucune banque de mots !':'Leçon 1. Aucune banque de mots !');
- var n=0,fields=[],G=null,parts=[];
- function game(){return G||(G=window.GAME&&window.GAME.page(id,sec))}
- var grp=[];function head(c,fr,en){grp.push([]);var h=el('h3','',sec,fr);h.style.setProperty('--c',c);el('div','e',sec,en)}
- function add(f,ev,check){var k=F+':'+(i+1)+':'+fields.length;fields.push(f);grp[grp.length-1].push(f);
-  if(saved[k]){f.value=saved[k];check(f)}
-  parts.push([k,f,ev,check])}
- head('#c8102e','A. Écris le mot en français','Write the word in French.');
- take(i,'w',6,r).forEach(function(w){
-  var fr=w[0],en=w[1],bare=fr.replace(ART,''),a=(fr.match(ART)||[''])[0];
-  var d=el('div','it',sec);el('span','',d,(++n)+'. '+en+'  ');el('span','hint',d,'('+a+bare.charAt(0)+'…)');
-  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('autocapitalize','off');f.setAttribute('aria-label',en);
-  var ok=[];fr.split(' / ').forEach(function(v){ok.push(low(v),low(v.replace(ART,'')))});
-  add(f,'change',function(f){var t=low(f.value);var g=!t?'':ok.indexOf(t)>=0?'ok':ok.map(flat).indexOf(flat(t))>=0?'alm':'no';f.className=g;f.title=g==='alm'?'Presque ! Vérifie les accents.':'';return g==='ok'?true:g==='no'?false:null});
- });
- head('#0b4f9c','B. Choisis la bonne réponse','Choose the right answer.');
- take(i,'g',6,r).forEach(function(q){
-  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q[1]+' ');var f=el('select','',d);f.setAttribute('aria-label',q[1]);
-  el('option','',f,'▾').value='';mix(q[2],r).forEach(function(o){el('option','',f,o)});
-  add(f,'change',function(f){if(!f.value){f.className='';return null}var g=f.value===q[3];f.className=g?'ok':'no';return g});
- });
- head('#14713d','C. Remets la phrase en ordre','Put the sentence in order and write it.');
- take(i,'s',3,r).forEach(function(s){
-  var end=(s.match(/\s*[.!?]$/)||[''])[0].trim(),words=s.replace(/\s*[.!?]$/,'').split(/\s+/),m=words;
-  for(var k=0;k<9&&m.join(' ')===words.join(' ');k++)m=mix(words,r);
-  var d=el('div','it',sec);el('span','',d,(++n)+'. '+m.join(' / ')+(end?'   ('+end+')':''));
-  var f=el('input','',d);f.autocomplete='off';f.spellcheck=false;f.setAttribute('aria-label','Phrase '+n);
-  var ok=low(s);
-  add(f,'change',function(f){var t=low(f.value);var g=!t?'':t===ok?'ok':flat(t)===flat(ok)?'alm':'no';f.className=g;return g==='ok'?true:g==='no'?false:null});
- });
- head('#6a1b9a','★ Défi élite : réponds avec une phrase complète','Elite challenge: answer in full sentences (8 words or more).');
- var fresh=function(list){var m=mix(list,r);for(var k=0;k<m.length;k++)if(!used[m[k]]){used[m[k]]=1;return m[k]}return m[0]};
- var qs=[fresh(D[i].q)];if(i){var old=[];for(var j=0;j<i;j++)old=old.concat(D[j].q);qs.push(fresh(old))}
- qs.forEach(function(q){
-  var d=el('div','it',sec);el('span','',d,(++n)+'. '+q);el('span','hint',d,' (au moins 8 mots)');var f=el('textarea','',d);f.setAttribute('aria-label',q);
-  add(f,'change',function(f){var c=low(f.value).split(' ').filter(function(w){return /[a-zà-ÿœ]/.test(w)}).length;var g=c>=8;f.className=g?'ok':'';return g?true:null});
- });
- var fin=el('div','fin',sec),send=el('button','',fin,'📤 Envoyer mes réponses'),again=el('button','',fin,'🔄 Recommencer'),msg=el('div','msg',sec);send.type=again.type='button';
- again.onclick=function(){parts.forEach(function(p){p[1].value='';p[1].className='';keep(p[0],'')});msg.textContent=''};
- send.onclick=function(){
-  var name=ls('fnick','');if(!name){msg.textContent='Écris d’abord ton prénom.';return}
-  var list=[];fields.forEach(function(f,k){if(f.value.trim())list.push([String(k+1),f.value.trim()])});
-  if(!list.length){msg.textContent='Écris tes réponses d’abord.';return}
-  send.disabled=true;msg.textContent='Envoi…';
-  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:name,book:CFG[2],page:'Défi '+(i+1),answers:list})})
-  .then(function(){msg.textContent='✅ Réponses envoyées !'},function(){msg.textContent='❌ Pas envoyé. Vérifie Internet et réessaie.'}).then(function(){send.disabled=false});
- };
- var next=!last&&at(D[i+1]);
- if(next){var b=next.previousElementSibling;while(b&&!b.classList.contains('xlb')&&b.classList.contains('enbox'))b=b.previousElementSibling;var ref=b&&b.classList.contains('xlb')?b:next;ref.parentNode.insertBefore(sec,ref)}
- else{var end=all[all.length-1],after=end.nextSibling;while(after&&after.classList&&after.classList.contains('envoi'))after=after.nextSibling;end.parentNode.insertBefore(sec,after)}
- var good=function(f){return f.classList.contains('ok')},clapped=[];
- function part(f){grp.forEach(function(g,j){if(g.indexOf(f)>=0&&!clapped[j]&&g.every(good)&&!fields.every(good)){clapped[j]=1;bravo()}})}
- parts.forEach(function(p){var g=game();if(g)g.add(p[0],[p[1]],[p[2]],function(){keep(p[0],p[1].value);var r=p[3](p[1]);part(p[1]);return r});else p[1].addEventListener(p[2],function(){keep(p[0],p[1].value);p[3](p[1]);part(p[1])})});
-});
-})();
-</script>
-</body></html>
+</script></body></html>
