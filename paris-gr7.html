@@ -1083,6 +1083,7 @@ function take(i,prop,n,r){
  var k=i?Math.min(old.length,Math.round(n*(prop==='s'?.34:.5))):0;
  return mix(now.slice(0,n-k).concat(old.slice(0,k)),r);
 }
+var used={};
 D.forEach(function(x,i){
  var r=rng(1000+i*97+F.length*13),id=CFG[0]+(CFG[1]+i+1),last=i===D.length-1;
  var sec=el('section','dfx');sec.id='defi'+(i+1);
@@ -1118,7 +1119,8 @@ D.forEach(function(x,i){
   add(f,'change',function(f){var t=low(f.value);var g=!t?'':t===ok?'ok':flat(t)===flat(ok)?'alm':'no';f.className=g;return g==='ok'?true:g==='no'?false:null});
  });
  head('#6a1b9a','★ Défi élite : réponds avec une phrase complète','Elite challenge: answer in full sentences (8 words or more).');
- var qs=[mix(D[i].q,r)[0]];if(i)qs.push(mix(D[Math.floor(r()*i)].q,r)[0]);
+ var fresh=function(list){var m=mix(list,r);for(var k=0;k<m.length;k++)if(!used[m[k]]){used[m[k]]=1;return m[k]}return m[0]};
+ var qs=[fresh(D[i].q)];if(i){var old=[];for(var j=0;j<i;j++)old=old.concat(D[j].q);qs.push(fresh(old))}
  qs.forEach(function(q){
   var d=el('div','it',sec);el('span','',d,(++n)+'. '+q);el('span','hint',d,' (au moins 8 mots)');var f=el('textarea','',d);f.setAttribute('aria-label',q);
   add(f,'change',function(f){var c=low(f.value).split(' ').filter(function(w){return /[a-zà-ÿœ]/.test(w)}).length;var g=c>=8;f.className=g?'ok':'';return g?true:null});
